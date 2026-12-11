@@ -463,7 +463,7 @@ function reviewPanel(result, project) {
   }
   if (project.qa?.duracion) {
     const time = project.qa.duracion;
-    panel.append(element("p", `Estimaciones de duración · ${time.por_timecodes_s} s por timecodes · ${time.por_paginas_s} s por páginas`));
+    panel.append(element("p", `Estimaciones de duración · ${time.por_timecodes_s} s por timecodes · ${time.por_paginas_s} s por extensión tipográfica. La duración real requiere una lectura cronometrada o animatic.`));
   }
   const production = project.qa?.realizabilidad;
   if (production) panel.append(element("p", production.recursos_declarados

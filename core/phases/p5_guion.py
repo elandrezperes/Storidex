@@ -77,7 +77,7 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
     if llm.DRY:
         datos = local.guion(brief, ficha, premisa, escaleta)
     else:
-        sistema = llm.cargar_prompt("v6_guion.md")
+        sistema = llm.cargar_prompt("v7_guion.md")
         elenco = ", ".join(p["nombre"] for p in brief["forma"]["participantes"])
         prota = next(p["nombre"] for p in brief["forma"]["participantes"] if p["protagonico"])
         usuario = (
@@ -107,12 +107,16 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
         usuario += "\n\n" + json.dumps({"registro_linguistico": registro.obtener(
             location.get("pais", ""), location.get("provincia", ""), location.get("ciudad", ""))},
             ensure_ascii=False)
+        usuario += "\n\n" + registro.bloque_prompt(registro.obtener(
+            location.get("pais", ""), location.get("provincia", ""), location.get("ciudad", "")),
+            brief["forma"]["tono"])
         if correccion:
             usuario += f"\nCORRECCIÓN OBLIGATORIA DE ESTA VERSIÓN:\n{correccion}\n"
 
         from ..llm import MODEL_WRITE
         def validate(data):
             contracts.guion(data, brief)
+            contracts.validar("p5_respuesta", data)
             phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
             contracts._exigir(not phrase or any(
                 phrase in p["texto"] for p in data["parrafos"] if p["tipo"] == "dialogue"),
@@ -120,8 +124,12 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
             from .p6_qa import comprobar_cuarta_pared
             wall = comprobar_cuarta_pared(brief, data, escaleta)
             contracts._exigir(wall["ok"], wall["requisito"])
+            evidence.require_script_links(data.get("vinculos"), data["parrafos"], escaleta,
+                                          premisa.get("afirmaciones", []))
+            lexical = registro.verificar_guion(brief, data)
+            contracts._exigir(lexical["ok"], "; ".join(lexical["problemas"]))
         crudo = llm.pedir_validado(sistema, usuario,
-            validate, esquema="p5_guion", modelo=MODEL_WRITE,
+            validate, esquema="p5_respuesta", modelo=MODEL_WRITE,
             seco=None, temperatura=0.35 if correccion else 0.65)
         datos = {"parrafos": crudo["parrafos"], "vinculos": crudo.get("vinculos", [])}
 
@@ -162,8 +170,8 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
         "duracion_objetivo_s": brief["forma"]["duracion_objetivo_s"],
         "tipo": brief["forma"]["tipo"],
         "tono": brief["forma"]["tono"],
-        "registro": reg["registro"],
-        "tratamiento": reg["tratamiento"],
+        "registro": "español neutro" if brief["forma"]["tono"] == "neutro" else reg["registro"],
+        "tratamiento": "tú / usted" if brief["forma"]["tono"] == "neutro" else reg["tratamiento"],
         "nivel_global": peor([ficha["confianza"]["nivel_global"], premisa.get("nivel", "T4")]),
     })
 
@@ -172,7 +180,8 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
         "razon_estrategica": premisa.get("razon_estrategica", ""),
         "referencias_creativas": premisa.get("referencias_creativas", []),
         "afirmaciones": premisa.get("afirmaciones", []),
-        "vinculos": evidence.script_links(datos.pop("vinculos", []), limpio, escaleta),
+        "vinculos": evidence.require_script_links(datos.pop("vinculos", []), limpio, escaleta,
+                                                  premisa.get("afirmaciones", [])),
     }
     contracts.guion(datos, brief)
     return datos

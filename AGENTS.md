@@ -480,12 +480,23 @@ guion sin ver el proceso, y el investigador pueda auditarlo después.
 
 ## 14. Historial de decisiones
 
+Las correcciones posteriores al experimento de incidencia son una versión nueva.
+No se reescriben sus resultados, manifiestos, informes, copias de código ni archivos ZIP.
+Los controles de trazabilidad exigen IDs del catálogo de la audiencia, propagados
+por premisa, beat y cita literal; no se crean vínculos de reemplazo automáticamente.
+El registro se comprueba en diálogo libre, excluyendo la frase literal obligatoria.
+Una diferencia tipográfica de duración superior al mayor de 35 % u 8 s, en cualquier
+sentido, requiere corregir el candidato antes de aprobarlo. Es una guarda editorial
+conservadora, no una medición de pantalla; la discrepancia superior al 15 % sigue
+generando aviso y la lectura cronometrada se registra por separado.
+
 El experimento de incidencia del 11-dic-2026 permite un techo configurable de
 2 USD por ejecución (10 USD para cinco), separado del objetivo operativo de 0,10 USD.
 Mantiene fases, contratos y criterios de QA, salvo el rango de duración autorizado.
 
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-11 | Correcciones posteriores de trazabilidad, registro y suficiencia temporal | Exigir cadenas de IDs válidos, aplicar el registro fuera de la frase obligatoria y rechazar discrepancias grandes entre plan y material sin alterar los resultados OFAT. |
 | 2026-12-11 | Duración entre 30 y 90 s y experimento OFAT con premisa A | Contrastar audiencia, tono y duración en un solo caso congelado, con réplica idéntica y sin afirmar calidad o superioridad. |
 | 2026-11-12 | Nombre comercial Storidex, modelo MIIA | Decisión del autor; el logo dice STORIDEX |
 | 2026-11-12 | Competencia decidible por el usuario (marca / feed / ambas) | No siempre hay datos de marca; el usuario conoce su mercado |

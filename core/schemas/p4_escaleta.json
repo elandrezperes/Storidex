@@ -37,6 +37,13 @@
               "indirecta",
               "indirecta_con_tag"
             ]
+          },
+          "afirmaciones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -44,7 +51,8 @@
           "tc_out",
           "funcion",
           "descripcion",
-          "cuarta_pared"
+          "cuarta_pared",
+          "afirmaciones"
         ]
       },
       "minItems": 2

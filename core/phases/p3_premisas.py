@@ -97,7 +97,7 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
     if llm.DRY:
         datos = local.premisas(brief, ficha)
     else:
-        sistema = llm.cargar_prompt("v3_premisas.md")
+        sistema = llm.cargar_prompt("v4_premisas.md")
         usuario = (
             persona_txt + "\n"
             f"OBJETIVO DEL VIDEO: {', '.join(brief['objetivo'])}\n"
@@ -112,6 +112,9 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
         usuario += "\n\n" + json.dumps(referencias.contexto(dossier), ensure_ascii=False)
         def validate(data):
             contracts.premisas(data)
+            for premise in data["premisas"]:
+                evidence.require_refs(premise.get("afirmaciones"), evidence.claim_ids(ficha),
+                                      f"Premisa {premise['id']}", required=True)
             contracts._exigir({p["id"] for p in data["premisas"]} == {"A", "B", "C"},
                               "Las premisas deben identificarse A, B y C.")
             contracts._exigir(_alternativas_validas(data["premisas"]),
@@ -128,9 +131,8 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
     for p in datos["premisas"]:
         selected = evidence.valid_refs(p.get("referencias_creativas"), sources)
         p["referencias_creativas"] = [sources[key] for key in selected[:3]]
-        p["afirmaciones"] = evidence.valid_refs(
-            p.get("afirmaciones"), ficha.get("afirmaciones", {})
-        )
+        evidence.require_refs(p.get("afirmaciones"), evidence.claim_ids(ficha),
+                              f"Premisa {p['id']}", required=True)
         p["nivel"] = peor([p.get("nivel", T4), ficha["confianza"]["nivel_global"]])
 
     contracts.premisas(datos)
