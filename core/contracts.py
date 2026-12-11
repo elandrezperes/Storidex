@@ -56,8 +56,9 @@ def brief(d: dict) -> dict:
             "El tipo de video debe ser «sketch» o «publicitario».")
     _exigir(forma.get("tono") in ("neutro", "moderado", "marcado"),
             "El tono debe ser «neutro», «moderado» o «marcado».")
-    _exigir(forma.get("duracion_objetivo_s") in (15, 30, 45, 60),
-            "La duración debe ser 15, 30, 45 o 60 segundos.")
+    duration = forma.get("duracion_objetivo_s")
+    _exigir(type(duration) is int and 30 <= duration <= 90,
+            "La duración debe ser un número entero entre 30 y 90 segundos.")
     _exigir(len(forma.get("participantes", [])) >= 1,
             "Debe declararse al menos un participante.")
     nombres = [p.get("nombre", "").strip().casefold() for p in forma["participantes"]]
