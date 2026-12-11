@@ -10,7 +10,7 @@
 ## 1. Qué es este proyecto
 
 **Storidex** es un prototipo de aplicación que genera guiones para reels publicitarios
-(15–60 s) a partir de un briefing estructurado de marca.
+(30–90 s) a partir de un briefing estructurado de marca.
 
 Es la implementación técnica del **Modelo MIIA** (nombre científico del modelo), una
 propuesta de ideación estratégica de guiones audiovisuales breves asistida por IA, en el
@@ -156,7 +156,7 @@ Valida lo que ya recogió la pantalla 2 y 3. No genera nada.
   «Contra quién compito» / «Contra qué compito» / «Ambas» / «Omitir».
 - `tono` ∈ `neutro` | `moderado` | `marcado`. Por defecto `moderado`.
 - `tipo` ∈ `sketch` | `publicitario` (ver §6).
-- `duracion_objetivo_s` ∈ `15 | 30 | 45 | 60`.
+- `duracion_objetivo_s` es un entero entre 30 y 90, inclusive. La interfaz ofrece 30, 45, 60, 75 y 90 s.
 - `sexo` ∈ `ambos | f | m`. `nse` es configurable por país (§9).
 
 ### P1 — Research y competencia
@@ -480,8 +480,13 @@ guion sin ver el proceso, y el investigador pueda auditarlo después.
 
 ## 14. Historial de decisiones
 
+El experimento de incidencia del 11-dic-2026 permite un techo configurable de
+2 USD por ejecución (10 USD para cinco), separado del objetivo operativo de 0,10 USD.
+Mantiene fases, contratos y criterios de QA, salvo el rango de duración autorizado.
+
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-11 | Duración entre 30 y 90 s y experimento OFAT con premisa A | Contrastar audiencia, tono y duración en un solo caso congelado, con réplica idéntica y sin afirmar calidad o superioridad. |
 | 2026-11-12 | Nombre comercial Storidex, modelo MIIA | Decisión del autor; el logo dice STORIDEX |
 | 2026-11-12 | Competencia decidible por el usuario (marca / feed / ambas) | No siempre hay datos de marca; el usuario conoce su mercado |
 | 2026-11-12 | Streamlit en lugar de Next.js | El prototipo cambiará; el diseño se demuestra con el pliego visual |
