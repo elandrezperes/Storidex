@@ -473,7 +473,32 @@ def guion(brief: dict, ficha: dict, premisa: dict, esc: dict) -> dict:
     if message := brief["forma"].get("mensaje_clave"):
         p.insert(-1, {"tipo": "title", "texto": message})
 
+    from . import registro
+    location = brief["ubicacion"]
+    reg = registro.obtener(location.get("pais", ""), location.get("provincia", ""),
+                           location.get("ciudad", ""))
+    if tono == "marcado" and reg["marcadores"]:
+        spoken = next(paragraph for paragraph in p if paragraph["tipo"] == "dialogue")
+        marker = "de ley" if "de ley" in reg["marcadores"] else reg["marcadores"][0]
+        spoken["texto"] = (spoken["texto"] + " ¿Y vos?" if marker == "vos" else
+                           marker.capitalize() + ", " + spoken["texto"])
+
+    # En modo seco se construye una relación explícita desde el conflicto usado,
+    # en lugar de simular enlaces ausentes del modelo. Nunca se aplica al modo real.
+    linked_beat = next((beat for beat in esc["beats"] if beat.get("afirmaciones")), None)
+    links = []
+    if linked_beat:
+        fragment = f"{prota} expresa su dificultad: {premisa['conflicto']}."
+        closing = next(i for i, paragraph in enumerate(p)
+                       if paragraph.get("tc") == tiempos[-1])
+        p[closing:closing] = [
+            {"tipo": "scene_heading", "tc": linked_beat["tc_in"], "texto": lex["escena"]},
+            {"tipo": "action", "texto": fragment}]
+        links = [{"beat": linked_beat["tc_in"], "afirmaciones": linked_beat["afirmaciones"],
+                  "fragmento": fragment}]
+
     return {"parrafos": p,
+            "vinculos": links,
             "meta": {"duracion_objetivo_s": dur, "tipo": tipo, "tono": tono,
                      "nivel_global": T4}}
 

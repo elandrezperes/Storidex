@@ -657,7 +657,7 @@ else:
         m1, m2, m3 = st.columns(3)
         m1.metric("Duración estimada", f"{qa['duracion']['por_timecodes_s']} s",
                   f"objetivo {qa['duracion']['objetivo_s']} s")
-        m2.metric("Por páginas", f"{qa['duracion']['por_paginas_s']} s")
+        m2.metric("Por extensión tipográfica", f"{qa['duracion']['por_paginas_s']} s")
         m3.metric("Cuarta pared", qa["cuarta_pared"]["detectada"])
 
         if qa["hallazgos"]:
@@ -666,7 +666,8 @@ else:
         else:
             st.success("Las comprobaciones ejecutadas no encontraron incumplimientos.")
         st.caption("Ambas cifras son estimaciones: una suma los códigos de tiempo de la "
-                   "escaleta, la otra aplica la convención de una página por minuto.")
+                   "escaleta, la otra estima la fracción tipográfica equivalente a una página por minuto. "
+                   "La duración real requiere una lectura cronometrada o animatic.")
 
         for aviso in qa.get("avisos_estimacion", []):
             st.info(aviso)

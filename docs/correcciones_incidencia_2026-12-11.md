@@ -1,0 +1,69 @@
+# Versión posterior: trazabilidad, registro y suficiencia temporal
+
+El experimento OFAT E1–E5 y sus conclusiones permanecen intactos. Sus artefactos,
+informes, copia del código, hashes y ZIP pertenecen a la versión medida. Las
+correcciones de este documento son posteriores y no se aplican retrospectivamente.
+
+## Trazabilidad
+
+P3 exige al menos un ID real de campo de audiencia por premisa. P4 valida que cada
+ID pertenece a la premisa y que los IDs seleccionados se materializan en beats.
+P5 exige citas literales únicas en el beat al que pertenece el párrafo y conserva
+sus índices tras normalizar. No acepta A/B/C como identificadores de audiencia.
+P6 comprueba de nuevo la cadena. Un enlace ausente o inválido se devuelve como
+fallo de contrato o hallazgo para el ciclo existente; no se fabrica un reemplazo.
+
+Los enlaces siguen siendo decisiones propuestas: su existencia no demuestra
+causalidad ni veracidad. Un campo T4 puede ser referenciado, pero conserva T4.
+Validar una cadena no acredita cobertura de todos los párrafos ni juicio experto
+sobre el sentido de cada relación.
+
+## Tono y registro
+
+P5 aplica el control léxico también durante la validación y recibe la instrucción
+de registro. El verificador reconoce giros de varias palabras, como «de ley»,
+con límites de palabra. P6 lo comprueba independientemente del dictamen semántico.
+Se normalizan los códigos de país admitidos por el catálogo, por ejemplo EC.
+
+La frase obligatoria se excluye del contraste de estilo: no penaliza el tono
+neutro y tampoco basta para acreditar marcado. Marcado requiere un giro del
+catálogo en el diálogo libre. Sin catálogo local se declara la limitación y no
+se inventa un dialecto. La coincidencia con el catálogo es una comprobación
+editorial, no autenticación sociolingüística. Los metadatos del tono neutro
+describen español neutro, en lugar de repetir automáticamente el registro local.
+
+## Duración
+
+Se distinguen el cumplimiento de timecodes y la consistencia del material escrito.
+La discrepancia superior al 15 % sigue dando aviso. Una discrepancia mayor que el
+máximo entre 35 % del plan y 8 segundos, por exceso o por defecto, impide aprobar
+automáticamente el candidato y alimenta el ciclo de corrección. Antes, el material
+corto podía aprobarse y el exceso se degradaba a aviso en la revisión web.
+
+El umbral es una guarda editorial conservadora que necesita calibración, no una
+ley empírica. La estimación secundaria se etiqueta como extensión tipográfica
+proporcional (55 líneas equivalentes por página), no duración medida ni conteo de
+hojas físicas. No se agregan silencios ni se repite texto automáticamente para
+alcanzar el objetivo. La duración real requiere lectura cronometrada o animatic.
+
+## Versionado y comprobación
+
+Se conservan los prompts antiguos y se añaden v4 de premisas, v5 de escaleta,
+v7 de guion y v5 de revisión. El esquema de respuesta de P5 se separa del artefacto
+final para exigir vínculos a la generación sin confundirlos con los párrafos.
+La política de reintentos y las 3–5 revisiones de Sites se mantienen.
+
+Las pruebas de regresión reproducen listas vacías, referencias A inválidas, citas
+inexistentes, beats incorrectos, tono marcado sin giros, localismos en neutro y
+timecodes de 90 s con material corto. También comprueban que estos fallos no
+pueden ser anulados por un ok semántico.
+
+`tools.check_incidence_regressions` revisa copias en memoria de los cinco candidatos
+históricos sin llamar modelos ni escribir en el experimento. Sus nuevos diagnósticos
+se guardan en `output/correcciones-2026-12-11/regresiones_sobre_copias/`.
+Esta revisión posterior no cambia sus aprobaciones originales.
+
+`tools.validate_corrections` permite una validación real nueva, con directorio
+propio y fallo conservado. No sustituye una condición experimental ni constituye
+una repetición comparable del estudio. La revisión del contenido requiere un
+estudio posterior separado; estas correcciones no prueban mejor calidad.

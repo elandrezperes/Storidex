@@ -33,5 +33,12 @@ def test_duration_survives_outline_and_qa(duration, monkeypatch):
     qa = p6_qa.ejecutar(data, persona, script, outline)
     assert qa["duracion"]["por_timecodes_s"] == duration
     assert qa["duracion"]["objetivo_s"] == duration
-    assert qa["duracion"]["dentro_de_rango"]
+    assert qa["duracion"]["timecodes_dentro_de_rango"]
+    # Este generador seco no desarrolla suficiente material para 75/90 s.
+    # Tener timecodes correctos ya no debe hacerlo pasar como duración suficiente.
+    if duration in (75, 90):
+        assert qa["duracion"]["material_insuficiente"]
+        assert not qa["duracion"]["dentro_de_rango"]
+    else:
+        assert qa["duracion"]["dentro_de_rango"]
     assert "por_paginas_s" in qa["duracion"]

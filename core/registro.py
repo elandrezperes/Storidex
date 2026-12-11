@@ -38,7 +38,10 @@ def obtener(pais: str, provincia: str = "", ciudad: str = "") -> dict:
             "marcadores": [], "evitar": [], "ejemplo": "", "pais": pais,
             "ciudad": ciudad, "especifico": False}
 
-    rama = datos.get(pais.strip()) or datos["Neutro"]
+    aliases = {"EC": "Ecuador", "AR": "Argentina", "CO": "Colombia", "MX": "México",
+               "ES": "España", "CL": "Chile", "PE": "Perú"}
+    country = aliases.get(pais.strip().upper(), pais.strip())
+    rama = datos.get(country) or datos["Neutro"]
     entrada = None
     for clave, valor in rama.items():
         if clave.startswith("_"):
@@ -56,6 +59,9 @@ def obtener(pais: str, provincia: str = "", ciudad: str = "") -> dict:
     salida["provincia"] = provincia
     salida["ciudad"] = ciudad
     salida["especifico"] = especifico
+    salida["catalogo_local_disponible"] = country in datos and country != "Neutro"
+    if not salida["catalogo_local_disponible"]:
+        salida["marcadores"] = []
     return salida
 
 
@@ -106,11 +112,18 @@ def _palabras(texto: str) -> set[str]:
 
 def verificar(texto: str, reg: dict, tono: str) -> dict:
     """Comprueba que el texto respete la variedad y el tono pedidos."""
-    palabras = _palabras(texto)
-    ajenismos = sorted({v for v in reg["evitar"]
-                        if _sin_tildes(v) in palabras})
-    marcadores = sorted({m for m in reg["marcadores"]
-                         if _sin_tildes(m) in palabras})
+    def presentes(values):
+        normalized = _sin_tildes(texto)
+        return sorted({value for value in values if re.search(
+            r"(?<!\w)" + r"\W+".join(map(re.escape, _sin_tildes(value).split())) + r"(?!\w)",
+            normalized)})
+
+    forbidden = list(reg["evitar"])
+    if tono == "neutro":
+        forbidden += _cargar()["Neutro"]["_default"]["evitar"]
+    ajenismos = presentes(forbidden)
+    neutral = set(_cargar()["Neutro"]["_default"]["marcadores"])
+    marcadores = presentes([marker for marker in reg["marcadores"] if marker not in neutral])
 
     problemas = []
     if ajenismos:
@@ -121,7 +134,7 @@ def verificar(texto: str, reg: dict, tono: str) -> dict:
     if tono == "neutro" and marcadores:
         problemas.append(
             "El tono es neutro pero aparecen localismos: " + ", ".join(marcadores) + ".")
-    elif tono == "marcado" and not marcadores:
+    elif tono == "marcado" and reg["marcadores"] and not marcadores:
         problemas.append(
             f"El tono es marcado y no hay ninguna voz del registro "
             f"({reg['registro']}). El diálogo suena neutro.")
@@ -135,4 +148,23 @@ def verificar(texto: str, reg: dict, tono: str) -> dict:
         "ok": not problemas,
         "problemas": problemas,
     }
+
+
+def verificar_guion(brief: dict, guion: dict) -> dict:
+    """Control lexical del catálogo; la frase obligatoria no acredita estilo propio."""
+    location = brief.get("ubicacion", {})
+    reg = obtener(location.get("pais", ""), location.get("provincia", ""),
+                  location.get("ciudad", ""))
+    tone = brief["forma"]["tono"]
+    phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
+    free = " ".join(p["texto"] for p in guion["parrafos"] if p["tipo"] == "dialogue")
+    if phrase:
+        free = re.sub(re.escape(phrase), "", free, flags=re.I)
+    result = verificar(free, reg, tone)
+    available = bool(reg.get("catalogo_local_disponible")) or tone == "neutro"
+    result.update({"metodo": "catalogo_lexico", "dialogo_libre_evaluable": bool(_palabras(free)),
+                   "catalogo_disponible": available, "frase_obligatoria_excluida": bool(phrase),
+                   "detectado": ("marcado" if result["marcadores_encontrados"] else "neutro")
+                   if available and _palabras(free) else None})
+    return result
 

@@ -50,7 +50,11 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
 
     por_tc = sum(_seg(beat["tc_out"]) - _seg(beat["tc_in"]) for beat in escaleta["beats"])
     por_pag = round(_paginas(guion) * PAGINA_SEGUNDOS, 1)
-    dentro = abs(por_tc - dur_obj) <= dur_obj * 0.2
+    timecodes_ok = abs(por_tc - dur_obj) <= dur_obj * 0.2
+    tolerancia_material = max(por_tc * 0.35, 8.0)
+    excede_material = por_pag > por_tc + tolerancia_material
+    material_insuficiente = por_pag < por_tc - tolerancia_material
+    dentro = timecodes_ok and not excede_material and not material_insuficiente
 
     # Los pronombres de segunda persona también aparecen en diálogos entre personajes.
     wall = comprobar_cuarta_pared(brief, guion, escaleta)
@@ -75,7 +79,7 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
         objetivo_ok = bool(re.search(r"\b(llama|entra|visita|pide|compra|escr[ií]be|ped[ií])", dialogos, re.I))
 
     hallazgos = []
-    if not dentro:
+    if not timecodes_ok:
         hallazgos.append(f"La duración estimada ({por_tc:.1f} s) se aleja del objetivo ({dur_obj} s).")
     if not wall["ok"]:
         hallazgos.append(f"Se esperaba cuarta pared {esperada} y se detectó {detectada}.")
@@ -86,24 +90,39 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
     if not objetivo_ok:
         hallazgos.append("El guion no contiene un llamado a la acción explícito.")
 
-    # Las dos estimaciones miden cosas distintas: una mide el plan (timecodes),
-    # la otra mide el material escrito (páginas). Solo es un problema cuando se
-    # escribió MÁS de lo que cabe: entonces el guion no entra en el formato.
-    # Que la estimación por páginas quede corta es normal en piezas breves,
-    # porque el armado tipográfico (encabezados, nombres, líneas en blanco)
-    # impone un piso fijo que no escala con la duración.
-    tolerancia = max(por_tc * 1.35, por_tc + 8.0)
-    excede_material = por_pag > tolerancia
+    # Guarda editorial simétrica. No mide una representación ni permite acreditar
+    # el tiempo solo porque el modelo haya repartido sus timecodes.
     if excede_material:
         hallazgos.append(
-            f"El material escrito equivale a {por_pag:.0f} s de pantalla pero se planificaron "
+            f"La estimación tipográfica es {por_pag:.0f} s, frente a un plan de "
             f"{por_tc:.0f} s: sobra texto para el tiempo disponible.")
+    if material_insuficiente:
+        hallazgos.append(
+            f"La estimación tipográfica es {por_pag:.1f} s, frente a un plan de "
+            f"{por_tc:.0f} s: falta desarrollar material audiovisual. No basta alargar los timecodes.")
 
     avisos_estimacion = []
     if abs(por_pag - por_tc) > 0.15 * por_tc:
         avisos_estimacion.append(
             "Las dos estimaciones difieren en más del 15 %. Revisa el ritmo con una lectura o animatic."
         )
+
+    from .. import evidence, registro
+    lexical = registro.verificar_guion(brief, guion)
+    hallazgos.extend(lexical["problemas"])
+    if not lexical["catalogo_disponible"]:
+        avisos_estimacion.append("Sin catálogo de registro local: requiere revisión humana del tono.")
+    trace = guion.get("trazabilidad", {})
+    trace_issues = []
+    if ficha.get("afirmaciones"):
+        try:
+            refs = trace.get("afirmaciones")
+            evidence.require_refs(refs, evidence.claim_ids(ficha), "Guion", required=True)
+            evidence.require_outline_refs(escaleta, refs)
+            evidence.require_script_links(trace.get("vinculos"), guion["parrafos"], escaleta, refs)
+        except ValueError as exc:
+            trace_issues.append(str(exc))
+            hallazgos.append("Trazabilidad incompleta o inválida. " + str(exc))
 
     espacio_qa = None
     if "espacio" in brief:
@@ -160,10 +179,17 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
         },
         "duracion": {"por_timecodes_s": round(por_tc, 1), "por_paginas_s": por_pag,
                      "objetivo_s": dur_obj, "dentro_de_rango": dentro,
-                     "excede_material": excede_material},
+                     "excede_material": excede_material, "material_insuficiente": material_insuficiente,
+                     "timecodes_dentro_de_rango": timecodes_ok,
+                     "metodo_paginas": "extensión tipográfica proporcional; 55 líneas equivalentes por página",
+                     "tolerancia_material_s": tolerancia_material, "medicion_realizada": False},
         "cuarta_pared": {"esperada": esperada, "detectada": detectada,
                          "ok": wall["ok"]},
-        "tono": {"objetivo": brief["forma"]["tono"], "detectado": None, "ok": None},
+        "tono": {"objetivo": brief["forma"]["tono"], "detectado": lexical["detectado"],
+                 "ok": lexical["ok"], "registro_lexico": lexical},
+        "trazabilidad": {"evaluada": bool(ficha.get("afirmaciones")),
+                         "ok": not trace_issues if ficha.get("afirmaciones") else None,
+                         "hallazgos": trace_issues},
         "objetivo_cumplido": {"pedido": brief["objetivo"], "evidencia": "",
                               "ok": objetivo_ok},
         "frases_prohibidas": {"detectadas": detectadas, "ok": not detectadas},
@@ -274,7 +300,7 @@ def revisar_brief(brief, persona, guion, escaleta):
     result["lista_brief"] = checks
     # Estas heurísticas se conservan como diagnóstico. P6 verifica el formato
     # con la lista y evalúa la intención del CTA y el ritmo con evidencia.
-    heuristics = ("Se esperaba cuarta pared", "El material escrito equivale",
+    heuristics = ("Se esperaba cuarta pared",
                   "El guion no contiene un llamado a la acción explícito")
     result["avisos"] = [item for item in result["hallazgos"] if item.startswith(heuristics)]
     result["hallazgos"] = [item for item in result["hallazgos"] if not item.startswith(heuristics)]
@@ -287,7 +313,7 @@ def revisar_brief(brief, persona, guion, escaleta):
         result["revision_con_evidencia"] = None
         return result
     response = llm.pedir_json(
-        llm.cargar_prompt("v4_revision_brief.md"),
+        llm.cargar_prompt("v5_revision_brief.md"),
         json.dumps({"brief": referencias.brief_para_modelo(brief), "escaleta": escaleta, "parrafos": guion["parrafos"],
                     "referencias_creativas": guion.get("trazabilidad", {}).get("referencias_creativas", [])},
                    ensure_ascii=False),
@@ -299,7 +325,8 @@ def revisar_brief(brief, persona, guion, escaleta):
         entry = audit.get(criterion)
         if isinstance(entry, dict):
             result[summary].update(
-                ok=entry.get("ok") if isinstance(entry.get("ok"), bool) else None,
+                ok=(entry.get("ok") if isinstance(entry.get("ok"), bool) else None)
+                if criterion != "tono" else result["tono"]["ok"] and entry.get("ok") is True,
                 evidencia=entry.get("evidencia", ""), metodo="revision_modelo",
             )
     advice = audit.get("revision_creativa")

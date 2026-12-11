@@ -93,8 +93,8 @@ def test_presupuesto_impide_llamada_antes_de_consumir(monkeypatch, tmp_path):
 
 def test_escaleta_no_acepta_huecos():
     data = {'beats':[
-        {'tc_in':'00:00','tc_out':'00:03','funcion':'hook','descripcion':'Abre una caja.','cuarta_pared':'indirecta'},
-        {'tc_in':'00:05','tc_out':'00:15','funcion':'cierre','descripcion':'Cierra la caja.','cuarta_pared':'indirecta'}]}
+        {'tc_in':'00:00','tc_out':'00:03','funcion':'hook','descripcion':'Abre una caja.','cuarta_pared':'indirecta','afirmaciones':[]},
+        {'tc_in':'00:05','tc_out':'00:15','funcion':'cierre','descripcion':'Cierra la caja.','cuarta_pared':'indirecta','afirmaciones':[]}]}
     with pytest.raises(contracts.ContratoInvalido, match='contiguos'):
         contracts.escaleta(data)
 

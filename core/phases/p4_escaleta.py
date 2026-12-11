@@ -84,7 +84,7 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
     if llm.DRY:
         datos = local.escaleta(brief, premisa)
     else:
-        sistema = llm.cargar_prompt("v4_escaleta.md")
+        sistema = llm.cargar_prompt("v5_escaleta.md")
         usuario = (
             "BRIEFING OBLIGATORIO\n" + json.dumps(referencias.brief_para_modelo(brief), ensure_ascii=False) + "\n\n"
             + persona_txt + "\n"
@@ -100,6 +100,7 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
         )
         def validate(data):
             contracts.escaleta(data)
+            evidence.require_outline_refs(data, premisa.get("afirmaciones", []))
             from ..normaliza import tiempo_a_segundos
             contracts._exigir(tiempo_a_segundos(data["beats"][-1]["tc_out"]) == dur,
                               "La escaleta debe terminar en la duración objetivo.")
@@ -125,6 +126,8 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
         relevant = next((beat for beat in datos["beats"] if beat["funcion"] == "conflicto"),
                         datos["beats"][0])
         relevant["afirmaciones"] = premisa.get("afirmaciones", [])
+        for beat in datos["beats"]:
+            beat.setdefault("afirmaciones", [])
     from .. import espacio
     declared = brief.get("espacio", {})
     base = espacio.construir("INT", "ESPACIO", "DÍA")
@@ -140,5 +143,6 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
         beat["espacio"] = espacio.construir(selected.get("tipo", base["tipo"]),
             selected.get("local", base["local"]), selected.get("momento", base["momento"]))
     contracts.escaleta(datos)
+    evidence.require_outline_refs(datos, premisa.get("afirmaciones", []))
     return datos
 

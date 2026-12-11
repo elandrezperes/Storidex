@@ -1,0 +1,180 @@
+"""Regresiones de los defectos observados; no reescribe ni necesita el experimento."""
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pytest
+
+from core import contracts, evidence, llm, local, registro
+from core.phases import p2_persona, p3_premisas, p4_escaleta, p5_guion, p6_qa
+
+
+@pytest.fixture
+def context(monkeypatch):
+    monkeypatch.setattr(llm, "DRY", True)
+    brief = json.loads(Path("examples/caso_02_producto.json").read_text())
+    brief["forma"]["tono"] = "neutro"
+    persona = p2_persona.ejecutar(brief, local.research(brief))
+    premise = local.premisas(brief, persona)["premisas"][0]
+    text = p2_persona.inyectar(brief, persona)
+    outline = p4_escaleta.ejecutar(brief, premise, text)
+    return brief, persona, premise, outline, text
+
+
+def replies(monkeypatch, values):
+    values = iter(values)
+    calls = []
+
+    def call(system, user, **kwargs):
+        calls.append((system.version, user))
+        return llm.Respuesta(json.dumps(next(values)), "fixture")
+
+    monkeypatch.setattr(llm, "DRY", False)
+    monkeypatch.setattr(llm, "pedir_json", call)
+    return calls
+
+
+def test_empty_premise_references_retry_instead_of_disappearing(context, monkeypatch):
+    brief, persona, _, _, text = context
+    valid = local.premisas(brief, persona)
+    invalid = deepcopy(valid)
+    invalid["premisas"][0]["afirmaciones"] = []
+    calls = replies(monkeypatch, [invalid, valid])
+    result = p3_premisas.ejecutar(brief, persona, {}, text)
+    assert len(calls) == 2
+    assert all(call[0] == "v4_premisas.md" for call in calls)
+    assert result["premisas"][0]["afirmaciones"] == ["conflicto.problema"]
+
+
+def test_premise_id_is_not_an_audience_claim(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    invalid = deepcopy(outline)
+    invalid["beats"][0]["afirmaciones"] = ["A"]
+    calls = replies(monkeypatch, [invalid, outline])
+    result = p4_escaleta.ejecutar(brief, premise, text)
+    assert len(calls) == 2 and "IDs de audiencia inexistentes" in calls[1][1]
+    assert all("A" not in beat["afirmaciones"] for beat in result["beats"])
+
+
+def test_link_must_resolve_claim_beat_and_exact_paragraph():
+    outline = {"beats": [
+        {"tc_in": "00:00", "tc_out": "00:03", "afirmaciones": ["conflicto.problema"]},
+        {"tc_in": "00:03", "tc_out": "00:30", "afirmaciones": ["conflicto.problema"]}]}
+    paragraphs = [{"tipo": "scene_heading", "tc": "00:00", "texto": "INT. LOCAL. DÍA."},
+                  {"tipo": "dialogue", "texto": "No sé qué elegir."}]
+    valid = {"beat": "00:00", "afirmaciones": ["conflicto.problema"], "fragmento": "No sé qué elegir."}
+    assert evidence.require_script_links([valid], paragraphs, outline, ["conflicto.problema"])[0]["parrafo"] == 1
+    for bad in ({**valid, "afirmaciones": ["A"]}, {**valid, "beat": "00:03"},
+                {**valid, "fragmento": "Una cita que no existe"}):
+        with pytest.raises(contracts.ContratoInvalido):
+            evidence.require_script_links([bad], paragraphs, outline, ["conflicto.problema"])
+    assert not evidence.script_links([{**valid, "afirmaciones": ["A"]}], paragraphs, outline)
+    with pytest.raises(contracts.ContratoInvalido):
+        evidence.require_script_links([], paragraphs, outline, ["conflicto.problema"])
+
+
+def test_p5_retries_missing_links_and_preserves_valid_chain(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    valid = local.guion(brief, persona, premise, outline)
+    invalid = deepcopy(valid)
+    invalid["vinculos"] = []
+    calls = replies(monkeypatch, [invalid, valid])
+    result = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    assert len(calls) == 2
+    link = result["trazabilidad"]["vinculos"][0]
+    assert link["afirmaciones"] == ["conflicto.problema"]
+    assert link["fragmento"] in result["parrafos"][link["parrafo"]]["texto"]
+    assert result["meta"]["registro"] == "español neutro"
+
+
+@pytest.mark.parametrize("tone,text,expected", [
+    ("marcado", "De ley, hago una pausa.", True),
+    ("marcado", "Hago una pausa.", False),
+    ("neutro", "Hago una pausa.", True),
+    ("neutro", "De ley, hago una pausa.", False),
+])
+def test_tone_checks_multiword_marker_in_actual_dialogue(context, tone, text, expected):
+    brief = deepcopy(context[0])
+    brief["forma"]["tono"] = tone
+    brief["ubicacion"]["pais"] = "EC"
+    result = registro.verificar_guion(brief, {"parrafos": [{"tipo": "dialogue", "texto": text}]})
+    assert result["ok"] is expected
+    assert result["catalogo_disponible"]
+
+
+def test_mandatory_local_phrase_neither_breaks_neutral_nor_proves_marked(context):
+    brief = deepcopy(context[0])
+    brief["forma"]["especificaciones"] = "Vos elegís"
+    script = {"parrafos": [{"tipo": "dialogue", "texto": "Vos elegís. Hago una pausa."}]}
+    assert registro.verificar_guion(brief, script)["ok"]
+    brief["forma"]["tono"] = "marcado"
+    assert not registro.verificar_guion(brief, script)["ok"]
+    assert not registro.verificar("El código de leyenda.", registro.obtener("EC", "Azuay"), "marcado")["ok"]
+
+
+def test_p5_cannot_accept_marked_metadata_without_a_marker(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    brief["forma"]["tono"] = "marcado"
+    valid = local.guion(brief, persona, premise, outline)
+    invalid = deepcopy(valid)
+    for paragraph in invalid["parrafos"]:
+        if paragraph["tipo"] == "dialogue":
+            paragraph["texto"] = paragraph["texto"].replace("De ley, ", "")
+    calls = replies(monkeypatch, [invalid, valid])
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    assert len(calls) == 2 and "El diálogo suena neutro" in calls[1][1]
+    assert registro.verificar_guion(brief, script)["marcadores_encontrados"] == ["de ley"]
+
+
+def test_unknown_market_does_not_invent_a_dialect(context):
+    brief = deepcopy(context[0])
+    brief["ubicacion"] = {"pais": "Sin catálogo", "provincia": "", "ciudad": ""}
+    brief["forma"]["tono"] = "marcado"
+    result = registro.verificar_guion(brief, {"parrafos": [{"tipo": "dialogue", "texto": "Una pausa."}]})
+    assert not result["catalogo_disponible"]
+    assert result["detectado"] is None
+    assert registro.verificar("Tú puedes elegir.", registro.obtener("Sin catálogo"), "neutro")["ok"]
+
+
+def test_timecodes_cannot_pass_an_underdeveloped_ninety_second_script(context, monkeypatch):
+    brief, persona, premise, _, text = context
+    brief["forma"]["duracion_objetivo_s"] = 90
+    outline = p4_escaleta.ejecutar(brief, premise, text)
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    # A semantic ok=true must not bypass independent material sufficiency.
+    calls = []
+    monkeypatch.setattr(llm, "DRY", False)
+    monkeypatch.setattr(llm, "pedir_json", lambda *a, **kw: calls.append(a))
+    result = p6_qa.revisar_brief(brief, persona, script, outline)
+    assert result["duracion"]["timecodes_dentro_de_rango"]
+    assert result["duracion"]["material_insuficiente"]
+    assert not result["duracion"]["dentro_de_rango"]
+    assert any("No basta alargar los timecodes" in message for message in result["hallazgos"])
+    assert calls == []
+    assert result["duracion"]["medicion_realizada"] is False
+
+
+def test_qa_rejects_legacy_empty_or_invalid_trace(context):
+    brief, persona, premise, outline, text = context
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    for trace in ({"afirmaciones": [], "vinculos": []},
+                  {"afirmaciones": ["A"], "vinculos": []}):
+        changed = deepcopy(script)
+        changed["trazabilidad"] = trace
+        qa = p6_qa.ejecutar(brief, persona, changed, outline)
+        assert qa["trazabilidad"]["ok"] is False
+        assert any("Trazabilidad incompleta" in finding for finding in qa["hallazgos"])
+
+
+def test_excess_material_cannot_be_downgraded_to_a_warning(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    script["parrafos"] += [{"tipo": "dialogue", "texto": "Texto excesivo para el tiempo disponible."}] * 50
+    calls = []
+    monkeypatch.setattr(llm, "DRY", False)
+    monkeypatch.setattr(llm, "pedir_json", lambda *a, **kw: calls.append(a))
+    result = p6_qa.revisar_brief(brief, persona, script, outline)
+    assert result["duracion"]["excede_material"]
+    assert not result["duracion"]["dentro_de_rango"]
+    assert any("sobra texto" in message for message in result["hallazgos"])
+    assert calls == []

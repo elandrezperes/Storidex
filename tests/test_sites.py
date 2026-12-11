@@ -321,7 +321,7 @@ def test_marca_visible_y_resumen_semantico_coherente(monkeypatch, objective_ok):
     ]}
     script = {"parrafos": [
         {"tipo": "scene_heading", "tc": "00:00", "texto": "INT. LOCAL"},
-        {"tipo": "action", "texto": "Ana muestra una taza con el nombre Café."},
+        {"tipo": "action", "texto": "Ana muestra una taza con el nombre Café. La gira entre las manos y observa el detalle del empaque sobre el mostrador antes de dejarla en la mesa."},
         {"tipo": "character", "texto": "ANA"},
         {"tipo": "dialogue", "texto": "Una pausa para ti."},
     ]}
