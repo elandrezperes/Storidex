@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -179,3 +180,33 @@ def test_excess_material_cannot_be_downgraded_to_a_warning(context, monkeypatch)
     assert not result["duracion"]["dentro_de_rango"]
     assert any("sobra texto" in message for message in result["hallazgos"])
     assert calls == []
+
+
+def test_provider_receives_strict_schema_without_leaking_it_into_next_call(monkeypatch, tmp_path):
+    schema = {"type": "object", "properties": {"items": {
+        "type": "array", "items": {"type": "string", "minLength": 1},
+        "minItems": 1, "uniqueItems": True}}, "required": ["items"]}
+    original = deepcopy(schema)
+    sent = []
+
+    def create(**kwargs):
+        sent.append(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"items":["dato"]}'))],
+                               usage=SimpleNamespace(prompt_tokens=10, completion_tokens=10))
+
+    monkeypatch.setattr(llm, "DRY", False)
+    monkeypatch.setattr(llm, "hay_llave", lambda: True)
+    monkeypatch.setattr(llm, "_cliente", lambda: SimpleNamespace(chat=SimpleNamespace(
+        completions=SimpleNamespace(create=create))))
+    with llm.auditar(tmp_path):
+        llm.pedir_validado(llm.Prompt("fixture", "fixture.md"), "JSON", lambda data: None,
+                          esquema=schema, estructurado=True)
+        llm.pedir_json("fixture", "JSON")
+    strict = sent[0]["response_format"]
+    assert strict["type"] == "json_schema" and strict["json_schema"]["strict"] is True
+    converted = strict["json_schema"]["schema"]
+    assert converted["additionalProperties"] is False
+    assert converted["properties"]["items"]["minItems"] == 1
+    assert "uniqueItems" not in converted["properties"]["items"]
+    assert sent[1]["response_format"] == {"type": "json_object"}
+    assert schema == original

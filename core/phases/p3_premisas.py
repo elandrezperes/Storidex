@@ -122,7 +122,11 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
             contracts._exigir(any(p["usa_oportunidad"] for p in data["premisas"]),
                               "Una premisa debe usar la oportunidad, aunque sea inferida.")
         try:
-            datos = llm.pedir_validado(sistema, usuario, validate, esquema="p3_premisas", seco=None, temperatura=0.9)
+            from copy import deepcopy
+            schema = deepcopy(contracts._schema("p3_respuesta"))
+            schema["properties"]["premisas"]["items"]["properties"]["afirmaciones"]["items"]["enum"] = sorted(evidence.claim_ids(ficha))
+            datos = llm.pedir_validado(sistema, usuario, validate, esquema=schema, estructurado=True,
+                                      seco=None, temperatura=0.9)
         except (contracts.ContratoInvalido, llm.RespuestaInvalida) as exc:
             raise PremisasInvalidas("No se recibieron tres premisas válidas después de dos intentos.") from exc
 

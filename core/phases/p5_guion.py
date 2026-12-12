@@ -131,8 +131,16 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
                                           premisa.get("afirmaciones", []))
             lexical = registro.verificar_guion(brief, data)
             contracts._exigir(lexical["ok"], "; ".join(lexical["problemas"]))
+        from copy import deepcopy
+        schema = deepcopy(contracts._schema("p5_respuesta"))
+        links_schema = schema["properties"]["vinculos"]["items"]["properties"]
+        if premisa.get("afirmaciones"):
+            links_schema["afirmaciones"]["items"]["enum"] = premisa["afirmaciones"]
+        starts = [beat["tc_in"] for beat in escaleta["beats"]]
+        links_schema["beat"]["enum"] = starts
+        schema["properties"]["parrafos"]["items"]["properties"]["tc"]["enum"] = [None, *starts]
         crudo = llm.pedir_validado(sistema, usuario,
-            validate, esquema="p5_respuesta", modelo=MODEL_WRITE,
+            validate, esquema=schema, estructurado=True, modelo=MODEL_WRITE,
             seco=None, temperatura=0.35 if correccion else 0.65)
         datos = {"parrafos": crudo["parrafos"], "vinculos": crudo.get("vinculos", [])}
 

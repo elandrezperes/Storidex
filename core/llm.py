@@ -81,6 +81,7 @@ class CosteExcedido(RuntimeError):
 
 
 _RUN = ContextVar("storidex_run", default=None)
+_OUTPUT_SCHEMA = ContextVar("storidex_output_schema", default=None)
 
 
 @contextmanager
@@ -111,6 +112,7 @@ def _trazar(respuesta, prompt, *, cache=False, busquedas=None):
         entrada, salida = (0, 0) if cache else (respuesta.entrada, respuesta.salida)
         trace["llamadas"].append({
             "modelo": respuesta.modelo, "prompt": getattr(prompt, "version", None),
+            "formato_salida": "json_schema" if _OUTPUT_SCHEMA.get() else "json_object",
             "tokens": {"entrada": entrada, "salida": salida},
             "costo_estimado": 0 if cache else respuesta.coste,
             "desde_cache": cache, "consultas_grounding": busquedas,
@@ -183,25 +185,50 @@ def registrar_error(fase, error):
         _guardar_json(path, errors)
 
 
-def pedir_validado(sistema, usuario, validar, *, esquema=None, **kwargs):
+def _strict_format(schema):
+    """Contrato de proveedor: campos declarados completos y sin claves extras.
+
+    uniqueItems se conserva en la validación local; no forma parte del subconjunto
+    del proveedor. Se mantienen los límites de extensión, patrones y cardinalidad.
+    """
+    def convert(value):
+        if isinstance(value, list):
+            return [convert(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        output = {key: convert(item) for key, item in value.items()
+                  if key not in {"$schema", "uniqueItems"}}
+        if output.get("type") == "object":
+            output["additionalProperties"] = False
+            output["required"] = list(output.get("properties", {}))
+        return output
+    return {"type": "json_schema", "json_schema": {
+        "name": "storidex_phase", "strict": True, "schema": convert(schema)}}
+
+
+def pedir_validado(sistema, usuario, validar, *, esquema=None, estructurado=False, **kwargs):
     """Un reintento de contrato; nunca convierte prosa en JSON."""
     if esquema:
         from .contracts import _schema
-        usuario += "\n" + json.dumps(_schema(esquema) if isinstance(esquema, str) else esquema,
-                                    ensure_ascii=False)
+        schema = _schema(esquema) if isinstance(esquema, str) else esquema
+        usuario += "\n" + json.dumps(schema, ensure_ascii=False)
     original = usuario
-    for intento in range(2):
-        try:
-            response = pedir_json(sistema, usuario, max_reintentos=0, **kwargs)
-            data = parsear(response)
-            validar(data)
-            return data
-        except (RespuestaInvalida, ValueError) as exc:
-            if intento:
-                registrar_error(getattr(sistema, "version", "contrato"), exc)
-                raise
-            correction = cargar_prompt("v1_corregir_contrato.md")
-            usuario = original + "\n" + str(correction) + "\n" + str(exc)
+    token = _OUTPUT_SCHEMA.set(_strict_format(schema) if esquema and estructurado else None)
+    try:
+        for intento in range(2):
+            try:
+                response = pedir_json(sistema, usuario, max_reintentos=0, **kwargs)
+                data = parsear(response)
+                validar(data)
+                return data
+            except (RespuestaInvalida, ValueError) as exc:
+                if intento:
+                    registrar_error(getattr(sistema, "version", "contrato"), exc)
+                    raise
+                correction = cargar_prompt("v1_corregir_contrato.md")
+                usuario = original + "\n" + str(correction) + "\n" + str(exc)
+    finally:
+        _OUTPUT_SCHEMA.reset(token)
 
 
 def _cliente():
@@ -223,7 +250,7 @@ def _pedir_openai(prompt_sistema: str, prompt_usuario: str, modelo: str,
                 model=nombre,
                 temperature=temperatura,
                 max_completion_tokens=output_limit,
-                response_format={"type": "json_object"},
+                response_format=_OUTPUT_SCHEMA.get() or {"type": "json_object"},
                 messages=[{"role": "system", "content": prompt_sistema},
                           {"role": "user", "content": prompt_usuario}],
             )

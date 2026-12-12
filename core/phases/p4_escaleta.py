@@ -114,7 +114,10 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
         schema = deepcopy(contracts._schema("p4_escaleta"))
         schema["properties"]["beats"]["items"]["properties"]["cuarta_pared"]["enum"] = (
             ["directa"] if tipo == "publicitario" else ["indirecta", "indirecta_con_tag"])
-        crudo = llm.pedir_validado(sistema, usuario, validate, esquema=schema, seco=None, temperatura=0.4)
+        if premisa.get("afirmaciones"):
+            schema["properties"]["beats"]["items"]["properties"]["afirmaciones"]["items"]["enum"] = premisa["afirmaciones"]
+        crudo = llm.pedir_validado(sistema, usuario, validate, esquema=schema, estructurado=True,
+                                  seco=None, temperatura=0.4)
         datos = {"beats": crudo["beats"], "duracion_estimada_s": float(dur),
                  "cierre": crudo.get("cierre", "")}
 

@@ -44,6 +44,32 @@
               "type": "string"
             },
             "uniqueItems": true
+          },
+          "espacio": {
+            "type": "object",
+            "properties": {
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "INT",
+                  "EXT",
+                  "INT/EXT"
+                ]
+              },
+              "local": {
+                "type": "string",
+                "minLength": 1
+              },
+              "momento": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "tipo",
+              "local",
+              "momento"
+            ]
           }
         },
         "required": [

@@ -22,6 +22,46 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          },
+          "tc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "espacio": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "INT",
+                      "EXT",
+                      "INT/EXT"
+                    ]
+                  },
+                  "local": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "momento": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "local",
+                  "momento"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

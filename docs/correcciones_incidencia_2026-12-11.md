@@ -75,3 +75,12 @@ extensión tipográfica para un plan de 90 s. Se conservó íntegra; coste estim
 reintentos existentes. La versión siguiente añade un presupuesto orientativo de
 desarrollo compartido entre P5 y P6 y errores que identifican el enlace concreto.
 Mantiene el mismo umbral; no convierte aquel intento fallido en uno aprobado.
+
+La segunda validación (`validacion_real_02`, commit `872368b`) se detuvo en P4:
+`Contrato p4_escaleta, campo beats.7.descripcion: '' should be non-empty`.
+Quedó conservada, con coste estimado de 0,0020115 USD. El siguiente ajuste exige
+`json_schema` estricto al proveedor en P3–P5, además de validar localmente las
+reglas de negocio. Se registra el formato efectivo por llamada. Es una aplicación
+de [Structured Outputs de OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs),
+que admite los snapshots utilizados; las respuestas incompletas, rechazos y reglas
+no expresables en el esquema siguen requiriendo control de la aplicación.
