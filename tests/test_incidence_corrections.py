@@ -49,13 +49,30 @@ def test_empty_premise_references_retry_instead_of_disappearing(context, monkeyp
 
 def test_premise_id_is_not_an_audience_claim(context, monkeypatch):
     brief, persona, premise, outline, text = context
-    invalid = deepcopy(outline)
+    idea = {"beats": [{key: value for key, value in beat.items() if key not in ("tc_in", "tc_out")}
+                      for beat in outline["beats"]]}
+    invalid = deepcopy(idea)
     invalid["beats"][0]["afirmaciones"] = ["A"]
-    calls = replies(monkeypatch, [invalid, outline])
+    calls = replies(monkeypatch, [invalid, idea])
     result = p4_escaleta.ejecutar(brief, premise, text)
     assert len(calls) == 2 and "IDs de audiencia inexistentes" in calls[1][1]
     assert "previous_response" in calls[1][1]
     assert all("A" not in beat["afirmaciones"] for beat in result["beats"])
+
+
+def test_plan_is_constructed_without_changing_creative_beats(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    brief["forma"]["duracion_objetivo_s"] = 90
+    idea = {"beats": [{key: value for key, value in beat.items() if key not in ("tc_in", "tc_out")}
+                      for beat in outline["beats"]]}
+    replies(monkeypatch, [idea])
+    result = p4_escaleta.ejecutar(brief, premise, text)
+    assert result["beats"][0]["tc_out"] == "00:03"
+    assert result["beats"][-1]["tc_out"] == "01:30"
+    assert all(a["tc_out"] == b["tc_in"] for a, b in zip(result["beats"], result["beats"][1:]))
+    assert [b["descripcion"] for b in result["beats"]] == [b["descripcion"] for b in idea["beats"]]
+    assert [b["afirmaciones"] for b in result["beats"]] == [b["afirmaciones"] for b in idea["beats"]]
+    assert result["planificacion"]["medicion_realizada"] is False
 
 
 def test_link_must_resolve_claim_beat_and_exact_paragraph():

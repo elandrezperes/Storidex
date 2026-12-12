@@ -90,3 +90,12 @@ estructuralmente válido pero omitió trasladar `consumo.cuando` de la premisa a
 beats. Se detuvo y conservó el diagnóstico, coste estimado 0,0023103 USD.
 El feedback posterior identifica los IDs exactos ausentes y los ya usados para
 que la corrección pueda atenderlos sin inventar enlaces ni relajar la cobertura.
+
+La cuarta validación (`validacion_real_04`, commit `b60346a`) se detuvo por
+timecodes no contiguos, coste estimado 0,0024006 USD. En la versión posterior P4
+separa su respuesta creativa de la planificación: el modelo entrega beats con
+fuentes y acciones, y el código construye los timecodes con el planificador por
+función ya existente. El esquema `p4_ideacion` no pide tiempos al modelo; el
+artefacto P4 final conserva su contrato y registra el método de planificación.
+No se cambian descripciones ni se asignan IDs automáticamente. P6 mantiene la
+comprobación independiente de suficiencia: el plan calculado no acredita duración.

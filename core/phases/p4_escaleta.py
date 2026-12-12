@@ -84,7 +84,7 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
     if llm.DRY:
         datos = local.escaleta(brief, premisa)
     else:
-        sistema = llm.cargar_prompt("v5_escaleta.md")
+        sistema = llm.cargar_prompt("v6_escaleta.md")
         usuario = (
             "BRIEFING OBLIGATORIO\n" + json.dumps(referencias.brief_para_modelo(brief), ensure_ascii=False) + "\n\n"
             + persona_txt + "\n"
@@ -94,16 +94,13 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
             + json.dumps(premisa, ensure_ascii=False) + "\n\n"
             + f"DURACIÓN OBJETIVO: {dur} s\n"
             f"TIPO: {tipo}\n\n"
-            "Devuelve: {\"beats\": [{\"tc_in\": \"00:00\", \"tc_out\": \"00:03\", "
-            "\"funcion\": \"hook\", \"descripcion\": \"\", "
-            "\"cuarta_pared\": \"indirecta\", \"afirmaciones\": []}]}"
         )
+        usuario += "\n\n" + json.dumps({"afirmaciones_a_materializar": premisa.get("afirmaciones", [])},
+                                       ensure_ascii=False)
         def validate(data):
-            contracts.escaleta(data)
+            contracts.validar("p4_ideacion", data)
+            contracts._exigir(data["beats"][0]["funcion"] == "hook", "La primera unidad debe ser hook.")
             evidence.require_outline_refs(data, premisa.get("afirmaciones", []))
-            from ..normaliza import tiempo_a_segundos
-            contracts._exigir(tiempo_a_segundos(data["beats"][-1]["tc_out"]) == dur,
-                              "La escaleta debe terminar en la duración objetivo.")
             for i, beat in enumerate(data["beats"]):
                 allowed = {"directa"} if tipo == "publicitario" else {"indirecta"}
                 if tipo == "sketch" and i == len(data["beats"]) - 1:
@@ -111,15 +108,17 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
                 contracts._exigir(beat["cuarta_pared"] in allowed,
                     f"Beat {i+1}: cuarta_pared={beat['cuarta_pared']}; para {tipo} debe ser {sorted(allowed)}.")
         from copy import deepcopy
-        schema = deepcopy(contracts._schema("p4_escaleta"))
+        schema = deepcopy(contracts._schema("p4_ideacion"))
         schema["properties"]["beats"]["items"]["properties"]["cuarta_pared"]["enum"] = (
             ["directa"] if tipo == "publicitario" else ["indirecta", "indirecta_con_tag"])
         if premisa.get("afirmaciones"):
             schema["properties"]["beats"]["items"]["properties"]["afirmaciones"]["items"]["enum"] = premisa["afirmaciones"]
         crudo = llm.pedir_validado(sistema, usuario, validate, esquema=schema, estructurado=True,
                                   seco=None, temperatura=0.4)
-        datos = {"beats": crudo["beats"], "duracion_estimada_s": float(dur),
-                 "cierre": crudo.get("cierre", "")}
+        datos = {"beats": _reconstruir(crudo["beats"], dur, tipo, premisa.get("afirmaciones", [])),
+                 "duracion_estimada_s": float(dur), "cierre": crudo.get("cierre", ""),
+                 "planificacion": {"metodo": "reparto_determinista_por_funcion_v1",
+                                   "medicion_realizada": False}}
 
     if not datos.get("beats"):
         raise contracts.ContratoInvalido(
