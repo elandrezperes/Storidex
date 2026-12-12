@@ -54,6 +54,7 @@ def test_premise_id_is_not_an_audience_claim(context, monkeypatch):
     calls = replies(monkeypatch, [invalid, outline])
     result = p4_escaleta.ejecutar(brief, premise, text)
     assert len(calls) == 2 and "IDs de audiencia inexistentes" in calls[1][1]
+    assert "previous_response" in calls[1][1]
     assert all("A" not in beat["afirmaciones"] for beat in result["beats"])
 
 
@@ -72,6 +73,8 @@ def test_link_must_resolve_claim_beat_and_exact_paragraph():
     assert not evidence.script_links([{**valid, "afirmaciones": ["A"]}], paragraphs, outline)
     with pytest.raises(contracts.ContratoInvalido):
         evidence.require_script_links([], paragraphs, outline, ["conflicto.problema"])
+    with pytest.raises(contracts.ContratoInvalido, match="Faltan.*consumo.cuando"):
+        evidence.require_outline_refs(outline, ["conflicto.problema", "consumo.cuando"])
 
 
 def test_p5_retries_missing_links_and_preserves_valid_chain(context, monkeypatch):

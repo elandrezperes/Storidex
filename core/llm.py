@@ -214,10 +214,12 @@ def pedir_validado(sistema, usuario, validar, *, esquema=None, estructurado=Fals
         usuario += "\n" + json.dumps(schema, ensure_ascii=False)
     original = usuario
     token = _OUTPUT_SCHEMA.set(_strict_format(schema) if esquema and estructurado else None)
+    previous_response = None
     try:
         for intento in range(2):
             try:
                 response = pedir_json(sistema, usuario, max_reintentos=0, **kwargs)
+                previous_response = response.texto
                 data = parsear(response)
                 validar(data)
                 return data
@@ -225,8 +227,9 @@ def pedir_validado(sistema, usuario, validar, *, esquema=None, estructurado=Fals
                 if intento:
                     registrar_error(getattr(sistema, "version", "contrato"), exc)
                     raise
-                correction = cargar_prompt("v1_corregir_contrato.md")
-                usuario = original + "\n" + str(correction) + "\n" + str(exc)
+                correction = cargar_prompt("v2_corregir_contrato.md")
+                usuario = original + "\n" + str(correction) + "\n" + json.dumps({
+                    "validation_error": str(exc), "previous_response": previous_response}, ensure_ascii=False)
     finally:
         _OUTPUT_SCHEMA.reset(token)
 

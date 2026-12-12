@@ -84,3 +84,9 @@ reglas de negocio. Se registra el formato efectivo por llamada. Es una aplicaci�
 de [Structured Outputs de OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs),
 que admite los snapshots utilizados; las respuestas incompletas, rechazos y reglas
 no expresables en el esquema siguen requiriendo control de la aplicación.
+
+La tercera validación (`validacion_real_03`, commit `d727952`) produjo JSON
+estructuralmente válido pero omitió trasladar `consumo.cuando` de la premisa a los
+beats. Se detuvo y conservó el diagnóstico, coste estimado 0,0023103 USD.
+El feedback posterior identifica los IDs exactos ausentes y los ya usados para
+que la corrección pueda atenderlos sin inventar enlaces ni relajar la cobertura.

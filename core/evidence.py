@@ -131,7 +131,8 @@ def require_outline_refs(data, allowed):
         require_refs(refs, allowed, f"Beat {index}")
         used.update(refs)
     _exigir(not allowed or set(allowed) <= used,
-            "La escaleta debe materializar los IDs de audiencia de la premisa elegida.")
+            "La escaleta debe materializar los IDs de audiencia de la premisa elegida. "
+            f"Faltan {sorted(set(allowed) - used)}; ya vinculados {sorted(used)}.")
 
 
 def require_script_links(raw, paragraphs, outline, allowed):
@@ -149,5 +150,6 @@ def require_script_links(raw, paragraphs, outline, allowed):
             + json.dumps(invalid, ensure_ascii=False))
     used = {key for link in resolved for key in link["afirmaciones"]}
     _exigir(not allowed or set(allowed) <= used,
-            "Faltan vínculos literales que materialicen los IDs de la premisa en el guion.")
+            "Faltan vínculos literales que materialicen los IDs de la premisa en el guion. "
+            f"Faltan {sorted(set(allowed) - used)}; ya vinculados {sorted(used)}.")
     return resolved
