@@ -77,7 +77,7 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
     if llm.DRY:
         datos = local.guion(brief, ficha, premisa, escaleta)
     else:
-        sistema = llm.cargar_prompt("v8_guion.md")
+        sistema = llm.cargar_prompt("v9_guion.md")
         elenco = ", ".join(p["nombre"] for p in brief["forma"]["participantes"])
         prota = next(p["nombre"] for p in brief["forma"]["participantes"] if p["protagonico"])
         usuario = (

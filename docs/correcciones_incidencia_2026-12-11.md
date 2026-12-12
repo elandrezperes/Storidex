@@ -48,8 +48,8 @@ alcanzar el objetivo. La duración real requiere lectura cronometrada o animatic
 
 ## Versionado y comprobación
 
-Se conservan los prompts antiguos y se añaden v4 de premisas, v5 de escaleta,
-v7/v8 de guion y v5 de revisión. El esquema de respuesta de P5 se separa del artefacto
+Se conservan los prompts antiguos y se añaden v4/v5 de premisas, v5/v6 de escaleta,
+v7/v8/v9 de guion y v5 de revisión. El esquema de respuesta de P5 se separa del artefacto
 final para exigir vínculos a la generación sin confundirlos con los párrafos.
 La política de reintentos y las 3–5 revisiones de Sites se mantienen.
 
@@ -99,3 +99,15 @@ función ya existente. El esquema `p4_ideacion` no pide tiempos al modelo; el
 artefacto P4 final conserva su contrato y registra el método de planificación.
 No se cambian descripciones ni se asignan IDs automáticamente. P6 mantiene la
 comprobación independiente de suficiencia: el plan calculado no acredita duración.
+
+La quinta validación (`validacion_real_05`, commit `59f27d0`) completó los controles
+de trazabilidad y registro, pero agotó cinco revisiones con 50,7 s de extensión
+tipográfica para 90 s de plan, coste estimado 0,1634248 USD. Se detectó que las
+correcciones repetían exactamente la misma solicitud y respuesta. La versión
+siguiente entrega el historial real de hallazgos y el número de revisión al
+corrector, mantiene el error específico cuando falla un contrato y aclara que
+ampliar desarrollo puede requerir nuevas acciones del mismo elenco. P3 recibe
+además el briefing completo para no inventar participantes desde la premisa.
+La salida máxima por defecto sube a 6000 tokens para que el JSON tipado de un
+guion de 90 s pueda completarse. El presupuesto acumulado no aumenta: la guarda
+de gasto sigue limitando cada llamada al techo configurado.

@@ -97,7 +97,7 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
     if llm.DRY:
         datos = local.premisas(brief, ficha)
     else:
-        sistema = llm.cargar_prompt("v4_premisas.md")
+        sistema = llm.cargar_prompt("v5_premisas.md")
         usuario = (
             persona_txt + "\n"
             f"OBJETIVO DEL VIDEO: {', '.join(brief['objetivo'])}\n"
@@ -110,6 +110,8 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
         )
 
         usuario += "\n\n" + json.dumps(referencias.contexto(dossier), ensure_ascii=False)
+        usuario += "\n\n" + json.dumps({"brief_obligatorio": referencias.brief_para_modelo(brief)},
+                                       ensure_ascii=False)
         def validate(data):
             contracts.premisas(data)
             for premise in data["premisas"]:

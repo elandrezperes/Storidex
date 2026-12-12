@@ -102,6 +102,12 @@ def test_revision_automatica(api, monkeypatch, failures, total, approved):
     assert result["agotado"] == (not approved)
     assert len(reviews) == total
     assert sum(bool(c) for c in corrections) == min(failures, total - 1)
+    for index, correction in enumerate(corrections):
+        if correction:
+            feedback = json.loads(correction)
+            assert feedback["pasada_actual"] == index + 1
+            assert len(feedback["hallazgos_previos"]) == index
+            assert feedback["hallazgos"] == feedback["hallazgos_previos"][-1]
     api(path + "/preparar", {})
     assert len(reviews) == total
 

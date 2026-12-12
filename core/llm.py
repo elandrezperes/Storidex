@@ -55,7 +55,7 @@ MODEL_MID = _cfg("STORIDEX_MODEL_MID", "gpt-4o-mini")
 MODEL_RESEARCH = _cfg("STORIDEX_MODEL_RESEARCH", "gemini-3.8-flash")
 
 MAX_COST = float(_cfg("STORIDEX_MAX_COST_USD", "0.10"))
-OUTPUT_LIMIT = int(_cfg("STORIDEX_MAX_OUTPUT_TOKENS", "2400"))
+OUTPUT_LIMIT = int(_cfg("STORIDEX_MAX_OUTPUT_TOKENS", "6000"))
 
 # Tarifas de referencia (USD por millón de tokens). Solo para estimar el gasto.
 PRECIOS = {

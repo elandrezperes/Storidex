@@ -43,7 +43,8 @@ def test_empty_premise_references_retry_instead_of_disappearing(context, monkeyp
     calls = replies(monkeypatch, [invalid, valid])
     result = p3_premisas.ejecutar(brief, persona, {}, text)
     assert len(calls) == 2
-    assert all(call[0] == "v4_premisas.md" for call in calls)
+    assert all(call[0] == "v5_premisas.md" for call in calls)
+    assert '"participantes"' in calls[0][1] and "Mateo" in calls[0][1]
     assert result["premisas"][0]["afirmaciones"] == ["conflicto.problema"]
 
 
