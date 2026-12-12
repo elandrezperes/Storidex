@@ -27,6 +27,18 @@ ANCHO_DIALOGO = 3.5 * 72
 ANCHO_ACCION = 6.0 * 72
 
 
+def presupuesto_material(seconds):
+    """Guía editorial compartida por escritura y QA; no es tiempo medido."""
+    tolerance = max(seconds * 0.35, 8.0)
+    return {"objetivo_s": seconds, "tolerancia_s": round(tolerance, 2),
+            "min_estimacion_s": round(max(0, seconds - tolerance), 2),
+            "max_estimacion_s": round(seconds + tolerance, 2),
+            "lineas_equivalentes_objetivo": round(seconds * LINEAS_POR_PAGINA / PAGINA_SEGUNDOS, 1),
+            "lineas_equivalentes_min": round(max(0, seconds - tolerance) * LINEAS_POR_PAGINA / PAGINA_SEGUNDOS, 1),
+            "lineas_equivalentes_max": round((seconds + tolerance) * LINEAS_POR_PAGINA / PAGINA_SEGUNDOS, 1),
+            "metodo": "extensión tipográfica orientativa; requiere ensayo cronometrado"}
+
+
 def _paginas(guion: dict) -> float:
     """Estimación por páginas del documento formateado.
 
@@ -51,7 +63,8 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
     por_tc = sum(_seg(beat["tc_out"]) - _seg(beat["tc_in"]) for beat in escaleta["beats"])
     por_pag = round(_paginas(guion) * PAGINA_SEGUNDOS, 1)
     timecodes_ok = abs(por_tc - dur_obj) <= dur_obj * 0.2
-    tolerancia_material = max(por_tc * 0.35, 8.0)
+    material_budget = presupuesto_material(por_tc)
+    tolerancia_material = material_budget["tolerancia_s"]
     excede_material = por_pag > por_tc + tolerancia_material
     material_insuficiente = por_pag < por_tc - tolerancia_material
     dentro = timecodes_ok and not excede_material and not material_insuficiente
@@ -99,7 +112,10 @@ def ejecutar(brief: dict, ficha: dict, guion: dict, escaleta: dict) -> dict:
     if material_insuficiente:
         hallazgos.append(
             f"La estimación tipográfica es {por_pag:.1f} s, frente a un plan de "
-            f"{por_tc:.0f} s: falta desarrollar material audiovisual. No basta alargar los timecodes.")
+            f"{por_tc:.0f} s: falta desarrollar material audiovisual. No basta alargar los timecodes. "
+            f"El mínimo orientativo es {material_budget['min_estimacion_s']:.1f} s "
+            f"({material_budget['lineas_equivalentes_min']:.1f} líneas equivalentes); "
+            f"el objetivo de extensión es {material_budget['lineas_equivalentes_objetivo']:.1f} líneas.")
 
     avisos_estimacion = []
     if abs(por_pag - por_tc) > 0.15 * por_tc:

@@ -81,6 +81,7 @@ def test_p5_retries_missing_links_and_preserves_valid_chain(context, monkeypatch
     calls = replies(monkeypatch, [invalid, valid])
     result = p5_guion.ejecutar(brief, persona, premise, outline, text)
     assert len(calls) == 2
+    assert "presupuesto_de_desarrollo" in calls[0][1]
     link = result["trazabilidad"]["vinculos"][0]
     assert link["afirmaciones"] == ["conflicto.problema"]
     assert link["fragmento"] in result["parrafos"][link["parrafo"]]["texto"]

@@ -141,8 +141,12 @@ def require_script_links(raw, paragraphs, outline, allowed):
         _exigir(isinstance(link, dict), f"Vínculo {index}: debe ser un objeto.")
         require_refs(link.get("afirmaciones"), allowed, f"Vínculo {index}", required=True)
     resolved = script_links(raw, paragraphs, outline, allowed)
+    invalid = [{"indice": index, "beat": link.get("beat"), "fragmento": link.get("fragmento")}
+               for index, link in enumerate(raw)
+               if not script_links([link], paragraphs, outline, allowed)]
     _exigir(len(resolved) == len(raw),
-            "Un vínculo no corresponde a un beat, a sus IDs o a una cita única del párrafo de ese beat.")
+            "Un vínculo no corresponde a un beat, a sus IDs o a una cita única del párrafo de ese beat. "
+            + json.dumps(invalid, ensure_ascii=False))
     used = {key for link in resolved for key in link["afirmaciones"]}
     _exigir(not allowed or set(allowed) <= used,
             "Faltan vínculos literales que materialicen los IDs de la premisa en el guion.")

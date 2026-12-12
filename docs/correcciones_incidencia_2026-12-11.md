@@ -49,7 +49,7 @@ alcanzar el objetivo. La duración real requiere lectura cronometrada o animatic
 ## Versionado y comprobación
 
 Se conservan los prompts antiguos y se añaden v4 de premisas, v5 de escaleta,
-v7 de guion y v5 de revisión. El esquema de respuesta de P5 se separa del artefacto
+v7/v8 de guion y v5 de revisión. El esquema de respuesta de P5 se separa del artefacto
 final para exigir vínculos a la generación sin confundirlos con los párrafos.
 La política de reintentos y las 3–5 revisiones de Sites se mantienen.
 
@@ -67,3 +67,11 @@ Esta revisión posterior no cambia sus aprobaciones originales.
 propio y fallo conservado. No sustituye una condición experimental ni constituye
 una repetición comparable del estudio. La revisión del contenido requiere un
 estudio posterior separado; estas correcciones no prueban mejor calidad.
+
+La primera validación real posterior (`validacion_real_01`, commit `3e5a25c`)
+terminó sin aprobación, con vínculos y registro marcados válidos, pero 52,9 s de
+extensión tipográfica para un plan de 90 s. Se conservó íntegra; coste estimado
+0,183264 USD. También quedaron registrados fallos de elenco y citas durante los
+reintentos existentes. La versión siguiente añade un presupuesto orientativo de
+desarrollo compartido entre P5 y P6 y errores que identifican el enlace concreto.
+Mantiene el mismo umbral; no convierte aquel intento fallido en uno aprobado.
