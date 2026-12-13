@@ -8,10 +8,64 @@ lugar de romper la generación.
 from __future__ import annotations
 
 import json
+import re
 
 from .. import contracts, evidence, llm, referencias
 from ..levels import peor
 from ..normaliza import normalizar_tipo, tomar_campo, tomar_lista
+
+
+def _bind_audience_actor(brief, persona, script):
+    """Normaliza el alias sintético en acciones; no cambia marca ni texto literal T1."""
+    name = persona.get("perfil", {}).get("nombre", "").strip()
+    if not name:
+        return []
+    cast = brief["forma"]["participantes"]
+    actor = next((p for p in cast if p.get("protagonico")), cast[0])["nombre"]
+    declared = {p["nombre"].casefold() for p in cast}
+    aliases = {alias for alias in (name, name.split()[0]) if alias.casefold() not in declared}
+    if not aliases:
+        return []
+    protected = [brief["marca"]["nombre"], brief["forma"].get("especificaciones", "")]
+    if brief.get("espacio", {}).get("modo") == "fijo":
+        protected.append(brief["espacio"].get("local", ""))
+    protected = [text for text in protected if text]
+    patterns = [re.escape(text) for text in sorted(protected, key=len, reverse=True)]
+    patterns.append(r"(?<!\w)(?:" + "|".join(re.escape(alias) for alias in sorted(aliases, key=len, reverse=True)) + r")(?!\w)")
+    pattern = re.compile("|".join(patterns), re.I)
+    immutable = {text.casefold() for text in protected}
+    def replace(text):
+        return pattern.sub(lambda match: match.group() if match.group().casefold() in immutable else actor, text)
+    changes, action_pairs = [], []
+    for index, paragraph in enumerate(script["parrafos"]):
+        if paragraph["tipo"] not in {"action", "scene_heading"}:
+            continue
+        if paragraph["tipo"] == "scene_heading" and brief.get("espacio", {}).get("modo") == "fijo":
+            continue
+        original = paragraph["texto"]
+        updated = replace(original)
+        if updated != original:
+            paragraph["texto"] = updated
+            changes.append({"path": f"parrafos[{index}].texto", "before": original, "after": updated})
+            if paragraph["tipo"] == "action":
+                action_pairs.append(original)
+        setting = paragraph.get("espacio")
+        if isinstance(setting, dict) and isinstance(setting.get("local"), str):
+            original = setting["local"]
+            updated = replace(original)
+            if updated != original:
+                setting["local"] = updated
+                changes.append({"path": f"parrafos[{index}].espacio.local", "before": original, "after": updated})
+    for index, link in enumerate(script.get("vinculos", [])):
+        fragment = link.get("fragmento", "")
+        if fragment and any(fragment in original for original in action_pairs):
+            updated = replace(fragment)
+            if updated != fragment:
+                link["fragmento"] = updated
+                changes.append({"path": f"vinculos[{index}].fragmento", "before": fragment, "after": updated})
+    return ([{"kind": "audience_actor_binding", "origin": "P0.forma.participantes",
+              "audience_alias": name, "actor": actor, "level": "T1", "changes": changes}]
+            if changes else [])
 
 
 def _compile_literal(brief, script, outline):
@@ -215,7 +269,8 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
             seco=None, temperatura=0.35 if correccion else 0.65)
         datos = {"parrafos": crudo["parrafos"], "vinculos": crudo.get("vinculos", [])}
 
-    changes = _compile_literal(brief, datos, escaleta)
+    changes = _bind_audience_actor(brief, ficha, datos)
+    changes.extend(_compile_literal(brief, datos, escaleta))
     if not llm.DRY:
         changes.extend(_revise_register(brief, datos))
     datos["compiler_changes"] = changes

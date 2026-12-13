@@ -135,3 +135,19 @@ sin vínculos. Las citas ya trazadas y la frase obligatoria son inmutables en es
 revisión. Se registran texto anterior, texto nuevo y procedencia editorial T4
 en `compiler_changes`. Si no existe un diálogo seguro, falla antes de modificar
 una cita. La salida final se vuelve a comprobar en P6 con los mismos umbrales.
+
+La octava validación (`validacion_real_08`, commit `737b604`) obtuvo tres revisiones
+automáticas consecutivas sin hallazgos: plan de 90 s, extensión tipográfica de
+71,5 s, registro marcado identificado por «chuta» y dos vínculos con tres IDs
+válidos de audiencia. Conserva el aviso por discrepancia superior al 15 %; no
+hubo lectura cronometrada. Coste estimado 0,0380575 USD. En ese caso la frase y
+el registro ya estaban presentes, por lo que `compiler_changes` quedó vacío;
+la inserción literal y la revisión focalizada están comprobadas con regresiones.
+
+La revisión visual posterior detectó que las acciones usaban el alias de audiencia
+Andrés y el diálogo el actor Mateo, pese a la aprobación automática. Se añadió una
+vinculación determinista explícita al protagonista, protegiendo marca, frase y
+espacio fijo, y registrando cada sustitución y eventual actualización de cita.
+No se cambian IDs, hechos ni la ficha. Se verifica mediante reproducción sin API
+en una carpeta independiente; el candidato real 08 permanece intacto. Esto ilustra
+un límite de los revisores automáticos, no una prueba de calidad creativa.

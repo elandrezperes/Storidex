@@ -498,6 +498,10 @@ La frase literal obligatoria puede compilarse desde P0 con procedencia T1;
 se registra esa inserción y no se inventa un vínculo a la audiencia para ella.
 La revisión focalizada de registro solo modifica diálogo libre sin citas trazadas;
 registra el antes y después como T4 y nunca reescribe esas citas silenciosamente.
+El alias sintético conocido de la audiencia se vincula al protagonista declarado
+en acciones y localizaciones automáticas del guion. Se protegen marca, frase literal
+y espacio fijo; cualquier cambio de cita por esa vinculación se registra sin crear
+IDs nuevos. Esta normalización no cambia la ficha de audiencia ni su cobertura.
 
 El experimento de incidencia del 11-dic-2026 permite un techo configurable de
 2 USD por ejecución (10 USD para cinco), separado del objetivo operativo de 0,10 USD.

@@ -174,6 +174,22 @@ def test_register_rewrite_never_edits_a_traced_quote(context):
         p5_guion._revise_register(brief, script)
 
 
+def test_synthetic_audience_name_binds_to_actor_without_renaming_brand(context):
+    brief = deepcopy(context[0])
+    brief["marca"]["nombre"] = "Café Andrés"
+    persona = {"perfil": {"nombre": "Andrés Torres"}}
+    script = {"parrafos": [
+        {"tipo": "scene_heading", "texto": "INT. CASA DE ANDRÉS. DÍA.", "espacio": {"local": "CASA DE ANDRÉS"}},
+        {"tipo": "action", "texto": "Andrés compara Café Andrés en la mesa."}],
+        "vinculos": [{"afirmaciones": ["conflicto.problema"], "fragmento": "Andrés compara Café Andrés"}]}
+    changes = p5_guion._bind_audience_actor(brief, persona, script)
+    assert script["parrafos"][1]["texto"] == "Mateo compara Café Andrés en la mesa."
+    assert script["parrafos"][0]["espacio"]["local"] == "CASA DE Mateo"
+    assert script["vinculos"][0]["fragmento"] == "Mateo compara Café Andrés"
+    assert script["vinculos"][0]["afirmaciones"] == ["conflicto.problema"]
+    assert changes[0]["kind"] == "audience_actor_binding"
+
+
 def test_long_script_contract_requires_developed_actions(context, monkeypatch):
     brief, persona, premise, _, text = context
     brief["forma"]["duracion_objetivo_s"] = 90
