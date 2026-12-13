@@ -377,8 +377,9 @@ elif SS["pantalla"] == 3:
                 st.warning("El CSV supera el máximo de 12 000 bytes.")
     tono = st.radio("Tono *", ["neutro", "moderado", "marcado"], index=1, horizontal=True,
                     help="Marcado usa vocabulario y giros locales sin caricatura.")
-    duracion = st.radio("Duración *", [30, 45, 60, 75, 90], index=0, horizontal=True,
+    duracion = st.radio("Duración aproximada del reel *", [30, 45, 60, 90], index=0, horizontal=True,
                         format_func=lambda v: f"{v} s")
+    st.caption("La duración elegida guía el desarrollo del guion. La duración final se estima.")
 
     st.markdown("**Espacio escénico**")
     st.caption("Dónde ocurre y a qué hora. Es lo que va en el encabezado de cada escena.")

@@ -14,13 +14,13 @@ def brief(duration):
     return data
 
 
-@pytest.mark.parametrize("duration", [15, 29, 91, 30.5, True, "90"])
+@pytest.mark.parametrize("duration", [15, 29, 35, 75, 91, 30.5, True, "90"])
 def test_reject_duration_outside_range(duration):
-    with pytest.raises(contracts.ContratoInvalido, match="30 y 90"):
+    with pytest.raises(contracts.ContratoInvalido, match="30, 45, 60 o 90"):
         contracts.brief(brief(duration))
 
 
-@pytest.mark.parametrize("duration", [30, 35, 45, 60, 75, 90])
+@pytest.mark.parametrize("duration", [30, 45, 60, 90])
 def test_duration_survives_outline_and_qa(duration, monkeypatch):
     monkeypatch.setattr(llm, "DRY", True)
     data = contracts.brief(brief(duration))
@@ -31,12 +31,14 @@ def test_duration_survives_outline_and_qa(duration, monkeypatch):
     outline = p4_escaleta.ejecutar(data, premise, context)
     script = p5_guion.ejecutar(data, persona, premise, outline, context)
     qa = p6_qa.ejecutar(data, persona, script, outline)
+    assert outline["duracion_estimada_s"] == duration
+    assert script["meta"]["duracion_objetivo_s"] == duration
     assert qa["duracion"]["por_timecodes_s"] == duration
     assert qa["duracion"]["objetivo_s"] == duration
     assert qa["duracion"]["timecodes_dentro_de_rango"]
-    # Este generador seco no desarrolla suficiente material para 75/90 s.
+    # Este generador seco no desarrolla suficiente material para 90 s.
     # Tener timecodes correctos ya no debe hacerlo pasar como duración suficiente.
-    if duration in (75, 90):
+    if duration == 90:
         assert qa["duracion"]["material_insuficiente"]
         assert not qa["duracion"]["dentro_de_rango"]
     else:
