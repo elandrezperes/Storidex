@@ -54,6 +54,14 @@
               "T3",
               "T4"
             ]
+          },
+          "afirmaciones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -65,7 +73,8 @@
           "recurso_visual",
           "razon_estrategica",
           "usa_oportunidad",
-          "nivel"
+          "nivel",
+          "afirmaciones"
         ]
       },
       "minItems": 3,

@@ -102,6 +102,12 @@ def test_revision_automatica(api, monkeypatch, failures, total, approved):
     assert result["agotado"] == (not approved)
     assert len(reviews) == total
     assert sum(bool(c) for c in corrections) == min(failures, total - 1)
+    for index, correction in enumerate(corrections):
+        if correction:
+            feedback = json.loads(correction)
+            assert feedback["pasada_actual"] == index + 1
+            assert len(feedback["hallazgos_previos"]) == index
+            assert feedback["hallazgos"] == feedback["hallazgos_previos"][-1]
     api(path + "/preparar", {})
     assert len(reviews) == total
 
@@ -321,7 +327,7 @@ def test_marca_visible_y_resumen_semantico_coherente(monkeypatch, objective_ok):
     ]}
     script = {"parrafos": [
         {"tipo": "scene_heading", "tc": "00:00", "texto": "INT. LOCAL"},
-        {"tipo": "action", "texto": "Ana muestra una taza con el nombre Café."},
+        {"tipo": "action", "texto": "Ana muestra una taza con el nombre Café. La gira entre las manos y observa el detalle del empaque sobre el mostrador antes de dejarla en la mesa."},
         {"tipo": "character", "texto": "ANA"},
         {"tipo": "dialogue", "texto": "Una pausa para ti."},
     ]}

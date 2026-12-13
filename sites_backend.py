@@ -282,13 +282,15 @@ def _review_pass(directory, project, premise, context):
         if not candidate or findings:
             correction = None
             if findings:
-                correction = json.dumps({"hallazgos": findings, "guion_anterior": candidate},
+                correction = json.dumps({"hallazgos": findings, "guion_anterior": candidate,
+                                         "pasada_actual": len(history) + 1,
+                                         "hallazgos_previos": [item["hallazgos"] for item in history]},
                                         ensure_ascii=False)
             candidate = p5_guion.ejecutar(brief, person, premise, outline, context,
                                          correccion=correction)
         review = p6_qa.revisar_brief(brief, person, candidate, outline)
     except (contracts.ContratoInvalido, llm.RespuestaInvalida) as exc:
-        review = {"hallazgos": [f"Respuesta estructurada inválida ({type(exc).__name__})."]}
+        review = {"hallazgos": [f"Respuesta estructurada inválida ({type(exc).__name__}): {str(exc)[:1000]}"]}
     if review["hallazgos"]:
         checks = [name for name, value in review.get("lista_brief", {}).items() if not value["ok"]]
         semantic = [key for key in p6_qa.CRITERIOS

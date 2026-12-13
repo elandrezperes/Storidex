@@ -124,6 +124,7 @@ def record_provider(directory, manifest):
 
     def observed(system, user, model, temperature):
         event = {"id": f"call-{len(events) + 1:03}", "date_utc": now(),
+                 "response_format": llm._OUTPUT_SCHEMA.get() or {"type": "json_object"},
                  "model_requested": model, "temperature": temperature,
                  "seed": None, "seed_condition": "no enviada; comportamiento existente",
                  "output_limit": llm._presupuesto(model, system, user),

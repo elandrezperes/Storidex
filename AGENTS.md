@@ -156,7 +156,7 @@ Valida lo que ya recogió la pantalla 2 y 3. No genera nada.
   «Contra quién compito» / «Contra qué compito» / «Ambas» / «Omitir».
 - `tono` ∈ `neutro` | `moderado` | `marcado`. Por defecto `moderado`.
 - `tipo` ∈ `sketch` | `publicitario` (ver §6).
-- `duracion_objetivo_s` es un entero entre 30 y 90, inclusive. La interfaz ofrece 30, 45, 60, 75 y 90 s.
+- `duracion_objetivo_s` ∈ `30 | 45 | 60 | 90`. La selección del usuario condiciona ideación, desarrollo, planificación y verificación; no representa duración medida.
 - `sexo` ∈ `ambos | f | m`. `nse` es configurable por país (§9).
 
 ### P1 — Research y competencia
@@ -480,12 +480,37 @@ guion sin ver el proceso, y el investigador pueda auditarlo después.
 
 ## 14. Historial de decisiones
 
+Las correcciones posteriores al experimento de incidencia son una versión nueva.
+No se reescriben sus resultados, manifiestos, informes, copias de código ni archivos ZIP.
+Los controles de trazabilidad exigen IDs del catálogo de la audiencia, propagados
+por premisa, beat y cita literal; no se crean vínculos de reemplazo automáticamente.
+El registro se comprueba en diálogo libre, excluyendo la frase literal obligatoria.
+Una diferencia tipográfica de duración superior al mayor de 35 % u 8 s, en cualquier
+sentido, requiere corregir el candidato antes de aprobarlo. Es una guarda editorial
+conservadora, no una medición de pantalla; la discrepancia superior al 15 % sigue
+generando aviso y la lectura cronometrada se registra por separado.
+Para 60–90 s, la versión posterior exige desarrollo explícito en los párrafos de
+acción: mínimo editorial de 2 caracteres por segundo objetivo. No se rellena
+texto automáticamente ni se acredita duración por longitud. Esta restricción
+requiere calibración y no modifica el estudio congelado. P4 construye el plan
+temporal por función a partir de los beats; P6 comprueba su consistencia aparte.
+La frase literal obligatoria puede compilarse desde P0 con procedencia T1;
+se registra esa inserción y no se inventa un vínculo a la audiencia para ella.
+La revisión focalizada de registro solo modifica diálogo libre sin citas trazadas;
+registra el antes y después como T4 y nunca reescribe esas citas silenciosamente.
+El alias sintético conocido de la audiencia se vincula al protagonista declarado
+en acciones y localizaciones automáticas del guion. Se protegen marca, frase literal
+y espacio fijo; cualquier cambio de cita por esa vinculación se registra sin crear
+IDs nuevos. Esta normalización no cambia la ficha de audiencia ni su cobertura.
+
 El experimento de incidencia del 11-dic-2026 permite un techo configurable de
 2 USD por ejecución (10 USD para cinco), separado del objetivo operativo de 0,10 USD.
 Mantiene fases, contratos y criterios de QA, salvo el rango de duración autorizado.
 
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-13 | Cuatro duraciones seleccionables: 30, 45, 60 y 90 s | Precisión del autor: el tiempo elegido es una restricción de generación y la duración final se reporta como estimación. |
+| 2026-12-11 | Correcciones posteriores de trazabilidad, registro y suficiencia temporal | Exigir cadenas de IDs válidos, aplicar el registro fuera de la frase obligatoria y rechazar discrepancias grandes entre plan y material sin alterar los resultados OFAT. |
 | 2026-12-11 | Duración entre 30 y 90 s y experimento OFAT con premisa A | Contrastar audiencia, tono y duración en un solo caso congelado, con réplica idéntica y sin afirmar calidad o superioridad. |
 | 2026-11-12 | Nombre comercial Storidex, modelo MIIA | Decisión del autor; el logo dice STORIDEX |
 | 2026-11-12 | Competencia decidible por el usuario (marca / feed / ambas) | No siempre hay datos de marca; el usuario conoce su mercado |

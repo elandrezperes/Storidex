@@ -37,6 +37,39 @@
               "indirecta",
               "indirecta_con_tag"
             ]
+          },
+          "afirmaciones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "espacio": {
+            "type": "object",
+            "properties": {
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "INT",
+                  "EXT",
+                  "INT/EXT"
+                ]
+              },
+              "local": {
+                "type": "string",
+                "minLength": 1
+              },
+              "momento": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "tipo",
+              "local",
+              "momento"
+            ]
           }
         },
         "required": [
@@ -44,7 +77,8 @@
           "tc_out",
           "funcion",
           "descripcion",
-          "cuarta_pared"
+          "cuarta_pared",
+          "afirmaciones"
         ]
       },
       "minItems": 2

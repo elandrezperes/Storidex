@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "parrafos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "enum": [
+              "scene_heading",
+              "action",
+              "character",
+              "parenthetical",
+              "dialogue",
+              "transition",
+              "title"
+            ]
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "tc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "espacio": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "INT",
+                      "EXT",
+                      "INT/EXT"
+                    ]
+                  },
+                  "local": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "momento": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "local",
+                  "momento"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tipo",
+          "texto"
+        ]
+      },
+      "minItems": 4
+    },
+    "vinculos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "beat": {
+            "type": "string"
+          },
+          "afirmaciones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "fragmento": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "beat",
+          "afirmaciones",
+          "fragmento"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "parrafos",
+    "vinculos"
+  ]
+}
