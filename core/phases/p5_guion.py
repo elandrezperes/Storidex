@@ -77,7 +77,9 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
     if llm.DRY:
         datos = local.guion(brief, ficha, premisa, escaleta)
     else:
-        sistema = llm.cargar_prompt("v9_guion.md")
+        sistema = llm.cargar_prompt("v10_guion.md")
+        minimum_action_chars = (brief["forma"]["duracion_objetivo_s"] * 2
+                                if brief["forma"]["duracion_objetivo_s"] >= 60 else 1)
         elenco = ", ".join(p["nombre"] for p in brief["forma"]["participantes"])
         prota = next(p["nombre"] for p in brief["forma"]["participantes"] if p["protagonico"])
         usuario = (
@@ -112,7 +114,7 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
             brief["forma"]["tono"])
         from .p6_qa import presupuesto_material
         usuario += "\n\n" + json.dumps({"presupuesto_de_desarrollo": presupuesto_material(
-            brief["forma"]["duracion_objetivo_s"])}, ensure_ascii=False)
+            brief["forma"]["duracion_objetivo_s"]), "minimum_action_chars": minimum_action_chars}, ensure_ascii=False)
         if correccion:
             usuario += f"\nCORRECCIÓN OBLIGATORIA DE ESTA VERSIÓN:\n{correccion}\n"
 
@@ -120,6 +122,11 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
         def validate(data):
             contracts.guion(data, brief)
             contracts.validar("p5_respuesta", data)
+            for paragraph in data["parrafos"]:
+                if paragraph["tipo"] == "action":
+                    contracts._exigir(len(paragraph["texto"].strip()) >= minimum_action_chars,
+                        f"Desarrolla acciones filmables: mínimo {minimum_action_chars} caracteres por acción "
+                        f"para {brief['forma']['duracion_objetivo_s']} s; recibidos {len(paragraph['texto'].strip())}.")
             phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
             contracts._exigir(not phrase or any(
                 phrase in p["texto"] for p in data["parrafos"] if p["tipo"] == "dialogue"),
@@ -139,6 +146,13 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
         starts = [beat["tc_in"] for beat in escaleta["beats"]]
         links_schema["beat"]["enum"] = starts
         schema["properties"]["parrafos"]["items"]["properties"]["tc"]["enum"] = [None, *starts]
+        if minimum_action_chars > 1:
+            action = deepcopy(schema["properties"]["parrafos"]["items"])
+            other = deepcopy(action)
+            action["properties"]["tipo"]["enum"] = ["action"]
+            action["properties"]["texto"]["minLength"] = minimum_action_chars
+            other["properties"]["tipo"]["enum"] = sorted(contracts.TIPOS_VALIDOS - {"action"})
+            schema["properties"]["parrafos"]["items"] = {"anyOf": [action, other]}
         crudo = llm.pedir_validado(sistema, usuario,
             validate, esquema=schema, estructurado=True, modelo=MODEL_WRITE,
             seco=None, temperatura=0.35 if correccion else 0.65)

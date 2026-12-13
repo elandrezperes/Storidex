@@ -489,6 +489,11 @@ Una diferencia tipográfica de duración superior al mayor de 35 % u 8 s, en cua
 sentido, requiere corregir el candidato antes de aprobarlo. Es una guarda editorial
 conservadora, no una medición de pantalla; la discrepancia superior al 15 % sigue
 generando aviso y la lectura cronometrada se registra por separado.
+Para 60–90 s, la versión posterior exige desarrollo explícito en los párrafos de
+acción: mínimo editorial de 2 caracteres por segundo objetivo. No se rellena
+texto automáticamente ni se acredita duración por longitud. Esta restricción
+requiere calibración y no modifica el estudio congelado. P4 construye el plan
+temporal por función a partir de los beats; P6 comprueba su consistencia aparte.
 
 El experimento de incidencia del 11-dic-2026 permite un techo configurable de
 2 USD por ejecución (10 USD para cinco), separado del objetivo operativo de 0,10 USD.

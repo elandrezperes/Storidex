@@ -111,3 +111,13 @@ además el briefing completo para no inventar participantes desde la premisa.
 La salida máxima por defecto sube a 6000 tokens para que el JSON tipado de un
 guion de 90 s pueda completarse. El presupuesto acumulado no aumenta: la guarda
 de gasto sigue limitando cada llamada al techo configurado.
+
+La sexta validación (`validacion_real_06`, commit `4201fd2`) mantuvo vínculos y
+registro válidos, pero terminó sin aprobación: 54,5 s de extensión tipográfica
+para 90 s, coste estimado 0,1505377 USD. La versión siguiente incorpora una
+restricción editorial explícita para 60–90 s: cada párrafo de acción requiere
+como mínimo dos caracteres por segundo solicitado (120 para 60 s; 180 para 90 s).
+El proveedor y el validador aplican la misma condición. No se añade texto por
+código ni se reduce el umbral de P6. Es una decisión de diseño orientada al
+desarrollo narrativo; no prueba duración o calidad y puede requerir calibración
+para piezas visuales minimalistas. Se conserva el caso fallido y su diagnóstico.

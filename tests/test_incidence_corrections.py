@@ -149,6 +149,24 @@ def test_p5_cannot_accept_marked_metadata_without_a_marker(context, monkeypatch)
     assert registro.verificar_guion(brief, script)["marcadores_encontrados"] == ["de ley"]
 
 
+def test_long_script_contract_requires_developed_actions(context, monkeypatch):
+    brief, persona, premise, _, text = context
+    brief["forma"]["duracion_objetivo_s"] = 90
+    outline = p4_escaleta.ejecutar(brief, premise, text)
+    invalid = local.guion(brief, persona, premise, outline)
+    valid = deepcopy(invalid)
+    detail = (" Mateo compara los empaques sobre la mesa, busca el origen que indica cada etiqueta "
+              "y deja a un lado los que no identifican su procedencia. Acerca el paquete elegido para leerlo.")
+    for paragraph in valid["parrafos"]:
+        if paragraph["tipo"] == "action":
+            paragraph["texto"] += detail
+    calls = replies(monkeypatch, [invalid, valid])
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    assert len(calls) == 2 and "mínimo 180 caracteres" in calls[1][1]
+    assert all(len(p["texto"]) >= 180 for p in script["parrafos"] if p["tipo"] == "action")
+    assert "minimum_action_chars" in calls[0][1]
+
+
 def test_unknown_market_does_not_invent_a_dialect(context):
     brief = deepcopy(context[0])
     brief["ubicacion"] = {"pais": "Sin catálogo", "provincia": "", "ciudad": ""}
