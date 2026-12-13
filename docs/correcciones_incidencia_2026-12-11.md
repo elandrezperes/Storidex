@@ -121,3 +121,17 @@ El proveedor y el validador aplican la misma condición. No se añade texto por
 código ni se reduce el umbral de P6. Es una decisión de diseño orientada al
 desarrollo narrativo; no prueba duración o calidad y puede requerir calibración
 para piezas visuales minimalistas. Se conserva el caso fallido y su diagnóstico.
+
+La séptima validación (`validacion_real_07`, commit `fb17855`) se detuvo sin
+candidato exportable tras cinco revisiones por omisiones de la frase obligatoria
+y del registro marcado, coste estimado 0,2804732 USD. La versión posterior separa
+la compilación de restricciones literales y la revisión focalizada de registro:
+si falta el texto exacto declarado en P0, se inserta en el cierre con el elenco
+autorizado y se registra como `mandatory_phrase`, nivel T1 y origen P0. No se
+atribuye al modelo ni se fabrica un vínculo a la audiencia para ese literal.
+
+Si falta registro, una llamada específica al escritor revisa un diálogo libre
+sin vínculos. Las citas ya trazadas y la frase obligatoria son inmutables en esa
+revisión. Se registran texto anterior, texto nuevo y procedencia editorial T4
+en `compiler_changes`. Si no existe un diálogo seguro, falla antes de modificar
+una cita. La salida final se vuelve a comprobar en P6 con los mismos umbrales.

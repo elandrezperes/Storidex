@@ -143,10 +143,35 @@ def test_p5_cannot_accept_marked_metadata_without_a_marker(context, monkeypatch)
     for paragraph in invalid["parrafos"]:
         if paragraph["tipo"] == "dialogue":
             paragraph["texto"] = paragraph["texto"].replace("De ley, ", "")
-    calls = replies(monkeypatch, [invalid, valid])
+    free = next(p["texto"] for p in invalid["parrafos"] if p["tipo"] == "dialogue")
+    calls = replies(monkeypatch, [invalid, {"texto": "De ley, " + free}])
     script = p5_guion.ejecutar(brief, persona, premise, outline, text)
-    assert len(calls) == 2 and "El diálogo suena neutro" in calls[1][1]
+    assert len(calls) == 2 and calls[1][0] == "v1_revision_registro.md"
     assert registro.verificar_guion(brief, script)["marcadores_encontrados"] == ["de ley"]
+    assert script["compiler_changes"][0]["kind"] == "register_revision"
+
+
+def test_mandatory_phrase_is_compiled_from_t1_without_fabricating_audience_links(context, monkeypatch):
+    brief, persona, premise, outline, text = context
+    raw = local.guion(brief, persona, premise, outline)
+    phrase = brief["forma"]["especificaciones"]
+    raw["parrafos"] = [p for p in raw["parrafos"] if not (p["tipo"] == "dialogue" and phrase in p["texto"])]
+    calls = replies(monkeypatch, [raw])
+    script = p5_guion.ejecutar(brief, persona, premise, outline, text)
+    assert len(calls) == 1
+    assert any(p["tipo"] == "dialogue" and p["texto"] == phrase for p in script["parrafos"])
+    assert script["compiler_changes"] == [{"kind": "mandatory_phrase", "origin": "P0.forma.especificaciones",
+                                            "level": "T1", "text": phrase}]
+    assert all(phrase not in link["fragmento"] for link in script["trazabilidad"]["vinculos"])
+
+
+def test_register_rewrite_never_edits_a_traced_quote(context):
+    brief = deepcopy(context[0])
+    brief["forma"]["tono"] = "marcado"
+    script = {"parrafos": [{"tipo": "dialogue", "texto": "No sé qué elegir."}],
+              "vinculos": [{"fragmento": "No sé qué elegir."}]}
+    with pytest.raises(contracts.ContratoInvalido, match="sin alterar citas trazadas"):
+        p5_guion._revise_register(brief, script)
 
 
 def test_long_script_contract_requires_developed_actions(context, monkeypatch):

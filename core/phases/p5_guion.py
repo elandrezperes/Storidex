@@ -14,6 +14,69 @@ from ..levels import peor
 from ..normaliza import normalizar_tipo, tomar_campo, tomar_lista
 
 
+def _compile_literal(brief, script, outline):
+    """Compila exclusivamente texto literal T1 del brief, con procedencia explícita."""
+    phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
+    if not phrase or any(phrase in p["texto"] for p in script["parrafos"] if p["tipo"] == "dialogue"):
+        return []
+    from .. import espacio
+    last = outline["beats"][-1]
+    setting = last.get("espacio") or espacio.construir("INT", "ESPACIO", "DÍA")
+    actor = next((p for p in brief["forma"]["participantes"] if p.get("protagonico")),
+                 brief["forma"]["participantes"][0])["nombre"].upper()
+    block = [{"tipo": "scene_heading", "tc": last["tc_in"], "espacio": setting,
+              "texto": "CIERRE — " + espacio.encabezado(setting)},
+             {"tipo": "character", "texto": actor}]
+    headings = [p for p in script["parrafos"] if p["tipo"] == "scene_heading"]
+    if headings and headings[-1].get("tc") == last["tc_in"]:
+        block = block[1:]
+    if brief["forma"]["tipo"] == "publicitario":
+        block.append({"tipo": "parenthetical", "texto": "(a cámara)"})
+    block.append({"tipo": "dialogue", "texto": phrase})
+    position = len(script["parrafos"])
+    if position and script["parrafos"][-1]["tipo"] == "transition":
+        position -= 1
+    script["parrafos"][position:position] = block
+    return [{"kind": "mandatory_phrase", "origin": "P0.forma.especificaciones",
+             "level": "T1", "text": phrase}]
+
+
+def _revise_register(brief, script):
+    """Revisión de un diálogo sin vínculos: no reescribe citas ya trazadas."""
+    from .. import registro
+    check = registro.verificar_guion(brief, script)
+    if check["ok"]:
+        return []
+    phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
+    linked = [link.get("fragmento", "") for link in script.get("vinculos", [])]
+    candidates = [(i, p) for i, p in enumerate(script["parrafos"]) if p["tipo"] == "dialogue"
+                  and not (phrase and phrase in p["texto"])
+                  and not any(fragment and fragment in p["texto"] for fragment in linked)]
+    contracts._exigir(bool(candidates), "El registro requiere revisión sin alterar citas trazadas; regenera el guion.")
+    location = brief.get("ubicacion", {})
+    reg = registro.obtener(location.get("pais", ""), location.get("provincia", ""), location.get("ciudad", ""))
+    index, paragraph = next(((i, p) for i, p in candidates
+                             if not registro.verificar(p["texto"], reg, brief["forma"]["tono"])["ok"]),
+                            candidates[0])
+    before = paragraph["texto"]
+    schema = {"type": "object", "properties": {"texto": {"type": "string", "minLength": 1,
+               "maxLength": max(120, len(before) * 2)}}, "required": ["texto"]}
+    def validate(data):
+        contracts._exigir(isinstance(data.get("texto"), str) and data["texto"].strip(), "Falta el diálogo revisado.")
+        from copy import deepcopy
+        candidate = deepcopy(script)
+        candidate["parrafos"][index]["texto"] = data["texto"]
+        result = registro.verificar_guion(brief, candidate)
+        contracts._exigir(result["ok"], "; ".join(result["problemas"]))
+    revised = llm.pedir_validado(llm.cargar_prompt("v1_revision_registro.md"),
+        json.dumps({"original": before, "registro": reg, "tono": brief["forma"]["tono"],
+                    "hallazgos": check["problemas"]}, ensure_ascii=False), validate,
+        esquema=schema, estructurado=True, modelo=llm.MODEL_WRITE, temperatura=0.2)
+    paragraph["texto"] = revised["texto"]
+    return [{"kind": "register_revision", "original_text": before,
+             "updated_text": revised["texto"], "level": "T4", "origin": "catalogo_editorial_y_revision_ia"}]
+
+
 def _normalizar_parrafos(crudos: list[dict], brief: dict | None = None,
                          escaleta: dict | None = None) -> list[dict]:
     from .. import espacio as esp_mod
@@ -127,17 +190,11 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
                     contracts._exigir(len(paragraph["texto"].strip()) >= minimum_action_chars,
                         f"Desarrolla acciones filmables: mínimo {minimum_action_chars} caracteres por acción "
                         f"para {brief['forma']['duracion_objetivo_s']} s; recibidos {len(paragraph['texto'].strip())}.")
-            phrase = (brief["forma"].get("especificaciones") or "").strip('«»" ')
-            contracts._exigir(not phrase or any(
-                phrase in p["texto"] for p in data["parrafos"] if p["tipo"] == "dialogue"),
-                f"La frase obligatoria debe decirse literalmente en un párrafo dialogue: {phrase}")
             from .p6_qa import comprobar_cuarta_pared
             wall = comprobar_cuarta_pared(brief, data, escaleta)
             contracts._exigir(wall["ok"], wall["requisito"])
             evidence.require_script_links(data.get("vinculos"), data["parrafos"], escaleta,
                                           premisa.get("afirmaciones", []))
-            lexical = registro.verificar_guion(brief, data)
-            contracts._exigir(lexical["ok"], "; ".join(lexical["problemas"]))
         from copy import deepcopy
         schema = deepcopy(contracts._schema("p5_respuesta"))
         links_schema = schema["properties"]["vinculos"]["items"]["properties"]
@@ -157,6 +214,11 @@ def ejecutar(brief: dict, ficha: dict, premisa: dict, escaleta: dict,
             validate, esquema=schema, estructurado=True, modelo=MODEL_WRITE,
             seco=None, temperatura=0.35 if correccion else 0.65)
         datos = {"parrafos": crudo["parrafos"], "vinculos": crudo.get("vinculos", [])}
+
+    changes = _compile_literal(brief, datos, escaleta)
+    if not llm.DRY:
+        changes.extend(_revise_register(brief, datos))
+    datos["compiler_changes"] = changes
 
     datos["parrafos"] = _normalizar_parrafos(datos.get("parrafos", []), brief, escaleta)
     if not datos.get("parrafos"):
