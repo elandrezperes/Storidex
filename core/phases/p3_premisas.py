@@ -97,7 +97,7 @@ def ejecutar(brief: dict, ficha: dict, research: dict, persona_txt: str) -> dict
     if llm.DRY:
         datos = local.premisas(brief, ficha)
     else:
-        sistema = llm.cargar_prompt("v3_premisas.md")
+        sistema = llm.cargar_prompt("v4_premisas.md")
         usuario = (
             persona_txt + "\n"
             f"OBJETIVO DEL VIDEO: {', '.join(brief['objetivo'])}\n"
