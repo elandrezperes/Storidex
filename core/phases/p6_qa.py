@@ -287,7 +287,7 @@ def revisar_brief(brief, persona, guion, escaleta):
         result["revision_con_evidencia"] = None
         return result
     response = llm.pedir_json(
-        llm.cargar_prompt("v4_revision_brief.md"),
+        llm.cargar_prompt("v5_revision_brief.md"),
         json.dumps({"brief": referencias.brief_para_modelo(brief), "escaleta": escaleta, "parrafos": guion["parrafos"],
                     "referencias_creativas": guion.get("trazabilidad", {}).get("referencias_creativas", [])},
                    ensure_ascii=False),
