@@ -337,6 +337,15 @@ El guion se representa como **lista de párrafos tipados**, no como texto:
   P5 recibe los hallazgos y el candidato anterior. Al agotar el límite se informa que no
   se pudo preparar el guion y se conserva el diagnóstico en el servidor.
 
+
+### Atención y retención narrativa (orientación transversal P3–P6)
+
+- P3 diferencia los mecanismos de entrada de las tres premisas, según audiencia y objetivo; la expectativa debe corresponder al desenlace.
+- P4 materializa el primer estímulo dentro del hook de máximo 3 s, equilibra información y curiosidad, planifica progresión y resolución sin añadir funciones o campos al contrato.
+- P5 concreta imagen, sonido y texto complementarios cuando aporten valor, conserva el régimen de cuarta pared y cumple la expectativa sin clickbait ni promesas inventadas.
+- P6 amplía las cuatro notas creativas existentes con evidencia textual. Son orientativas: no cambian el dictamen de aprobación ni la rúbrica de seis criterios del estudio humano.
+- Estas técnicas son hipótesis editoriales, no datos T1–T4 de la audiencia ni predicciones de rendimiento. No se añaden llamadas, fases ni infraestructura. Ver [fundamentos y validación](docs/atencion-retencion.md).
+
 ---
 
 ## 6. Sketch vs. publicitario: la cuarta pared es el criterio
@@ -507,6 +516,8 @@ guion sin ver el proceso, y el investigador pueda auditarlo después.
 | 2026-11-23 | Exportación web FDX y presupuesto acumulado previo a llamadas | Ambas exportaciones usan la edición guardada; la guarda estima tokens y limita salida sin prometer una factura exacta. |
 | 2026-11-23 | Gemini 3.8 Flash y búsqueda desactivada temporalmente por decisión del autor | Gemini 2.5 fue rechazado para la cuenta; 3.8 respondió cuota agotada. La clave queda en Railway y no se copia al repositorio. |
 | 2026-11-23 | Piloto técnico previo al estudio con participantes | Se congelan entradas, versiones, modelos efectivos y selección B; se comparan MIIA y prompt único enriquecido sin inventar evaluaciones humanas. |
+
+| 2026-12-28 | Atención y retención como orientación transversal en P3–P6 | Integrar heurísticas de entrada, curiosidad, progresión multimodal y resolución; conservar contratos, guardas y rúbrica académica, versionando los prompts. |
 
 **Configuración efectiva del piloto de mantenimiento:** se conservan `gpt-4o-mini` en
 fases intermedias y `gpt-4o` en escritura, heredados del despliegue anterior. El
