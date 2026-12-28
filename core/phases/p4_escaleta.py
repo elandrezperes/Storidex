@@ -84,7 +84,7 @@ def ejecutar(brief: dict, premisa: dict, persona_txt: str) -> dict:
     if llm.DRY:
         datos = local.escaleta(brief, premisa)
     else:
-        sistema = llm.cargar_prompt("v4_escaleta.md")
+        sistema = llm.cargar_prompt("v5_escaleta.md")
         usuario = (
             "BRIEFING OBLIGATORIO\n" + json.dumps(referencias.brief_para_modelo(brief), ensure_ascii=False) + "\n\n"
             + persona_txt + "\n"
